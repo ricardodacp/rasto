@@ -69,6 +69,23 @@ fun countdown(f: SavedFlight, now: Instant): String {
     }
 }
 
+/** What the ticket leads with: that it is flying, once seen in the air, or else the schedule. */
+fun headline(f: SavedFlight, flying: LiveAircraft?, now: Instant): String {
+    val scheduled =
+        f.departs.let { it != null && it <= now } && f.arrives.let { it != null && now < it }
+    return if (flying == null || scheduled) countdown(f, now) else Strings[R.string.status_en_route]
+}
+
+/** How far [p] is from [to], and for how long at its present speed. */
+fun distanceLeft(p: LiveAircraft, to: Airport): String? {
+    val speed = p.speedKt?.takeIf { !p.onGround && it > 100 } ?: return null
+    val km = Geo.distanceKm(p.pos, to.pos)
+    return Strings[
+        R.string.distance_left,
+        km.grouped(),
+        (km / (speed * Geo.KM_PER_NM) * 60).toInt().asDuration()]
+}
+
 fun statusColor(f: SavedFlight): Color =
     when {
         f.status in setOf("Canceled", "Diverted") -> Hue.bad
@@ -91,8 +108,8 @@ val Bump.color
     get() =
         when (this) {
             Bump.SMOOTH -> Hue.good
-            Bump.LIGHT -> Hue.warn
-            Bump.MODERATE -> Hue.amber
+            Bump.LIGHT -> Hue.sky
+            Bump.MODERATE -> Hue.warn
             Bump.STRONG -> Hue.bad
         }
 

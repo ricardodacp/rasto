@@ -143,6 +143,16 @@ class Directory(private val open: (String) -> InputStream) {
         if (p.airports.size == 1) place(p.airports[0])
         else search(p.label).firstOrNull { it.code == p.code } ?: p
 
+    /** A place chosen before, or null when its airports are no longer in the directory. */
+    fun recall(r: RecentPlace): Place? {
+        val l = r.icao.mapNotNull(::airport)
+        return when (l.size) {
+            0 -> null
+            1 -> place(l[0])
+            else -> renamed(everyAirport(r.label, l))
+        }
+    }
+
     private fun startsWith(a: Airport, q: String) =
         fold(a.city).startsWith(q) || fold(a.cityPt).startsWith(q)
 

@@ -5,6 +5,7 @@ import android.graphics.RectF
 import android.view.Gravity
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -38,6 +39,20 @@ import pt.rasto.app.Strings
 import pt.rasto.app.data.*
 import pt.rasto.app.domain.*
 
+/**
+ * How much of each side of the map the panels cover, in pixels. A [notice] at the top comes and
+ * goes, so it moves only a route that would end behind it.
+ */
+data class Covered(
+    val left: Int = 0,
+    val right: Int = 0,
+    val bottom: Int = 0,
+    val notice: Int = 0,
+) {
+    internal val padding
+        get() = doubleArrayOf(left.toDouble(), 0.0, right.toDouble(), bottom.toDouble())
+}
+
 /** A line on the map between two airports. */
 data class Line(val from: Airport, val to: Airport, val strong: Boolean)
 
@@ -46,6 +61,8 @@ data class Dot(val airport: Airport, val severity: Severity)
 data class Scene(
     val aircraft: List<LiveAircraft> = emptyList(),
     val moving: Boolean = false,
+    /** The last update failed, so these positions are old. */
+    val stale: Boolean = false,
     val selected: String? = null,
     val trail: Trail? = null,
     val lines: List<Line> = emptyList(),
@@ -55,20 +72,25 @@ data class Scene(
     val night: Boolean = true,
 )
 
+/** The colours of callsigns and trails, each from its altitude in feet up to the next one. */
+val altitudeBands =
+    listOf(
+        0 to Color(0xFFFF7B6B),
+        5000 to Color(0xFFF2D45C),
+        15000 to Color(0xFFF6E7C1),
+        28000 to Color(0xFFBFD9F2),
+        38000 to Color(0xFF6FA8F0),
+    )
+
+fun altitudeHue(ft: Int): Color =
+    (altitudeBands.lastOrNull { ft >= it.first } ?: altitudeBands.first()).second
+
 fun altitudeColor(ft: Int?, ground: Boolean) =
-    when {
-        ground || ft == null -> "#9B8C80"
-        ft < 5000 -> "#FF7B6B"
-        ft < 15000 -> "#FFB067"
-        ft < 28000 -> "#F3C653"
-        ft < 38000 -> "#F6E7C1"
-        else -> "#94BDE0"
-    }
+    if (ground || ft == null) "#9B8C80" else hex(altitudeHue(ft))
 
 private const val BASE = "https://tiles.openfreemap.org/styles/dark"
 
-private fun hex(c: androidx.compose.ui.graphics.Color) =
-    String.format("#%06X", c.toArgb() and 0xFFFFFF)
+private fun hex(c: Color) = String.format("#%06X", c.toArgb() and 0xFFFFFF)
 
 private fun LatLon.point(): Point = Point.fromLngLat(lon, lat)
 
@@ -83,7 +105,8 @@ private fun fc(l: List<Feature>) = FeatureCollection.fromFeatures(l)
 fun MapLayer(
     scene: Scene,
     aim: Aim?,
-    bottomInset: Int,
+    start: MapSpot?,
+    covered: Covered,
     hubs: List<Airport>,
     liveries: Liveries,
     modifier: Modifier = Modifier,
@@ -117,7 +140,8 @@ fun MapLayer(
     val active = owner.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.STARTED)
     var retryStyle by remember { mutableStateOf(false) }
     var viewport by remember { mutableStateOf<Bounds?>(null) }
-    val currentInset by rememberUpdatedState(bottomInset)
+    var panned by remember { mutableStateOf(false) }
+    val currentlyCovered by rememberUpdatedState(covered)
     LaunchedEffect(retryStyle, active) {
         if (retryStyle && active) {
             delay(4000)
@@ -156,16 +180,15 @@ fun MapLayer(
                 isRotateGesturesEnabled = false
                 isTiltGesturesEnabled = false
                 attributionGravity = Gravity.TOP or Gravity.START
-                setAttributionMargins((14 * d).toInt(), (44 * d).toInt(), 0, 0)
                 setAttributionTintColor(Hue.muted.toArgb())
             }
             m.setMinZoomPreference(1.0)
             m.moveCamera(
                 CameraUpdateFactory.newCameraPosition(
                     CameraPosition.Builder()
-                        .target(LatLng(45.0, -3.0))
-                        .zoom(4.0)
-                        .padding(0.0, 0.0, 0.0, currentInset.toDouble())
+                        .target(LatLng(start?.lat ?: 45.0, start?.lon ?: -3.0))
+                        .zoom(start?.zoom ?: 4.0)
+                        .padding(currentlyCovered.padding)
                         .build()
                 )
             )
@@ -193,6 +216,9 @@ fun MapLayer(
             }
             m.setStyle(BASE)
             reportCamera()
+            m.addOnCameraMoveStartedListener {
+                if (it == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) panned = true
+            }
             m.addOnCameraIdleListener { reportCamera() }
             m.addOnMapClickListener { at ->
                 val p = m.projection.toScreenLocation(at)
@@ -215,26 +241,46 @@ fun MapLayer(
 
     AndroidView({ view }, modifier)
 
+    LaunchedEffect(map, covered) {
+        val margin = (14 * density.density).toInt()
+        map?.uiSettings?.setAttributionMargins(
+            covered.left + margin,
+            (44 * density.density).toInt(),
+            covered.right + margin,
+            0,
+        )
+    }
+
     // A panel resize must not replay the last "centre aircraft" after the user has panned.
     var appliedAim by remember(map) { mutableStateOf<String?>(null) }
-    LaunchedEffect(map, aim, bottomInset) {
+    var fitted by remember(map) { mutableStateOf(Covered()) }
+    LaunchedEffect(map, aim, covered) {
         val m = map ?: return@LaunchedEffect
         val a = aim
-        if (a == null || appliedAim == a.id) {
+        // Fit a route again when the phone turns, or when a notice appears: it often comes just
+        // after the route, when the wider area has no answer.
+        val changed =
+            covered.notice > fitted.notice ||
+                covered.left != fitted.left ||
+                covered.right != fitted.right
+        val again = changed && !panned && (a?.points?.size ?: 0) > 1
+        if (a == null || (appliedAim == a.id && !again)) {
             val current = m.cameraPosition
-            if (current.padding?.getOrNull(3) != bottomInset.toDouble()) {
+            if (!current.padding.contentEquals(covered.padding)) {
                 m.easeCamera(
                     CameraUpdateFactory.newCameraPosition(
-                        CameraPosition.Builder(current)
-                            .padding(0.0, 0.0, 0.0, bottomInset.toDouble())
-                            .build()
+                        CameraPosition.Builder(current).padding(covered.padding).build()
                     ),
                     300,
                 )
             }
             return@LaunchedEffect
         }
+        // The map takes its new size in the next frame.
+        if (appliedAim == a.id) withFrameNanos {}
         appliedAim = a.id
+        fitted = covered
+        panned = false
         val pad = (56 * density.density).toInt()
         if (a.points.size == 1) {
             m.animateCamera(
@@ -242,7 +288,7 @@ fun MapLayer(
                     CameraPosition.Builder()
                         .target(LatLng(a.points[0].lat, a.points[0].lon))
                         .zoom(a.zoom ?: 7.0)
-                        .padding(0.0, 0.0, 0.0, bottomInset.toDouble())
+                        .padding(covered.padding)
                         .build()
                 ),
                 900,
@@ -252,8 +298,20 @@ fun MapLayer(
                 LatLngBounds.Builder()
                     .apply { a.points.forEach { include(LatLng(it.lat, it.lon)) } }
                     .build()
+            // The map's buttons stand at the end, over what would be the last airport.
+            val room = (view.width - covered.left - covered.right).coerceAtLeast(0)
+            val buttons = (44 * density.density).toInt()
+            val high = (view.height - covered.bottom).coerceAtLeast(0)
+            val label = (36 * density.density).toInt()
             m.animateCamera(
-                CameraUpdateFactory.newLatLngBounds(b, pad, pad * 2, pad, pad + bottomInset),
+                CameraUpdateFactory.newLatLngBounds(
+                    b,
+                    covered.left + minOf(pad, room / 4),
+                    maxOf(pad * 2, covered.notice + label)
+                        .coerceAtMost(maxOf(pad * 2, high * 2 / 3)),
+                    covered.right + minOf(pad + buttons, room / 2),
+                    pad + covered.bottom,
+                ),
                 900,
             )
         }
@@ -331,6 +389,11 @@ fun MapLayer(
             if (aircraft.isEmpty()) break
             delay(if (scene.moving) 1000 else 5000)
         }
+    }
+    LaunchedEffect(style, scene.stale) {
+        val opacity = if (scene.stale) .4f else 1f
+        style?.getLayer("aircraft")?.setProperties(iconOpacity(opacity))
+        style?.getLayer("aircraft-names")?.setProperties(textOpacity(opacity))
     }
     LaunchedEffect(style, scene.trail) {
         style?.features("trail") {

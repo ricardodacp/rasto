@@ -1,8 +1,13 @@
 package pt.rasto.app.data
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
@@ -305,13 +310,105 @@ class Weather(private val dir: Directory) {
 
         private val FULL_CLOSURE = Regex("AD AP CLSD \\d{10}")
 
-        fun parseFaa(xml: String, dir: Directory): List<AirportStatus> {
+        private val FAA_DAY = Regex("([A-Z][a-z]{2}) (\\d{1,2}) at (\\d{1,2}):(\\d{2}) UTC\\.?")
+        private val FAA_HOUR = Regex("(1[0-2]|[1-9]):(\\d{2}) ([ap])m ([A-Z]+)\\.?")
+        private val MONTHS =
+            listOf(
+                "Jan",
+                "Feb",
+                "Mar",
+                "Apr",
+                "May",
+                "Jun",
+                "Jul",
+                "Aug",
+                "Sep",
+                "Oct",
+                "Nov",
+                "Dec",
+            )
+
+        /** Hours from UTC of the zones the FAA writes. */
+        private val FAA_ZONES =
+            mapOf(
+                "EST" to -5,
+                "EDT" to -4,
+                "CST" to -6,
+                "CDT" to -5,
+                "MST" to -7,
+                "MDT" to -6,
+                "PST" to -8,
+                "PDT" to -7,
+                "AKST" to -9,
+                "AKDT" to -8,
+                "HST" to -10,
+                "UTC" to 0,
+                "GMT" to 0,
+            )
+
+        /**
+         * When something ends, from "Dec 25 at 17:00 UTC." or "6:45 pm EST". The FAA leaves out the
+         * year and the day: a reopening is the next one with that date, and an hour the nearest.
+         */
+        internal fun faaInstant(text: String, now: Instant): Instant? {
+            val today = now.atOffset(ZoneOffset.UTC)
+            FAA_DAY.matchEntire(text)?.destructured?.let { (month, day, hour, minute) ->
+                return (0..1).firstNotNullOfOrNull { ahead ->
+                    runCatching {
+                        LocalDateTime.of(
+                                today.year + ahead,
+                                MONTHS.indexOf(month) + 1,
+                                day.toInt(),
+                                hour.toInt(),
+                                minute.toInt(),
+                            )
+                            .toInstant(ZoneOffset.UTC)
+                    }
+                        .getOrNull()
+                        ?.takeIf { it > now.minus(1, ChronoUnit.DAYS) }
+                }
+            }
+            FAA_HOUR.matchEntire(text)?.destructured?.let { (hour, minute, half, zone) ->
+                val offset = ZoneOffset.ofHours(FAA_ZONES[zone] ?: return null)
+                val time =
+                    runCatching {
+                        LocalTime.of(
+                            hour.toInt() % 12 + (if (half == "p") 12 else 0),
+                            minute.toInt(),
+                        )
+                    }
+                        .getOrNull() ?: return null
+                val day = now.atOffset(offset).toLocalDate()
+                return (-1L..1L)
+                    .map { day.plusDays(it).atTime(time).toInstant(offset) }
+                    .minBy { Duration.between(now, it).abs() }
+            }
+            return null
+        }
+
+        /** That moment on the clocks of the airport, with the date if it is not today there. */
+        private fun faaTime(text: String?, zone: ZoneId, now: Instant): String? {
+            val at = faaInstant(text ?: return null, now)?.atZone(zone) ?: return text
+            val clock = at.format(DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT))
+            if (at.toLocalDate() == now.atZone(zone).toLocalDate())
+                return Strings[R.string.local_time, clock]
+            val day = at.format(DateTimeFormatter.ofPattern("d MMM", Strings.locale))
+            return Strings[R.string.airport_local_time, day.replace(".", ""), clock]
+        }
+
+        fun parseFaa(
+            xml: String,
+            dir: Directory,
+            now: Instant = Instant.now(),
+        ): List<AirportStatus> {
             val doc =
                 DocumentBuilderFactory.newInstance()
                     .newDocumentBuilder()
                     .parse(xml.byteInputStream())
                     .documentElement
             val out = LinkedHashMap<String, AirportStatus>()
+            fun Element.time(tag: String) =
+                dir.airport(t("ARPT"))?.let { faaTime(t(tag), it.zone, now) }
             fun add(e: Element, sev: Severity, title: String, vararg lines: Pair<String, String?>) {
                 val a = dir.airport(e.t("ARPT")) ?: return
                 val fresh =
@@ -332,7 +429,7 @@ class Weather(private val dir: Directory) {
                     it,
                     Severity.MAJOR,
                     Strings[R.string.faa_ground_stop],
-                    Strings[R.string.until] to it.t("End_Time"),
+                    Strings[R.string.until] to it.time("End_Time"),
                 )
             }
             doc.getElementsByTagName("Ground_Delay").elements().forEach {
@@ -370,7 +467,7 @@ class Weather(private val dir: Directory) {
                         it,
                         Severity.MAJOR,
                         Strings[R.string.faa_closure],
-                        Strings[R.string.reopens] to it.t("Reopen"),
+                        Strings[R.string.reopens] to it.time("Reopen"),
                     )
                 }
             return out.values.toList()

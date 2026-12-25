@@ -9,6 +9,8 @@
     <string name="open_data_sources">Open data sources</string>
     <string name="close">Close</string>
     <string name="cancel">Cancel</string>
+    <string name="undo">Undo</string>
+    <string name="open">Open</string>
     <string name="pick">Choose</string>
     <string name="add_key">Add key</string>
     <string name="save_to_trips">Save to Trips</string>
@@ -26,6 +28,7 @@
     <string name="gate_inline">gate %1$s</string>
     <string name="needs_aerodatabox_key">This needs an AeroDataBox key.</string>
     <string name="needs_key">This needs a %1$s key.</string>
+    <string name="more_with_key">More with a key</string>
 
     <!-- Navigation and map -->
     <string name="hide_panel">Hide panel</string>
@@ -35,9 +38,13 @@
     <string name="tab_logbook">Logbook</string>
     <string name="search_trip">Search for a trip</string>
     <string name="map_offline">The map cannot be reached. Trying again.</string>
+    <string name="no_live_aircraft">No live aircraft</string>
+    <string name="positions_from">Positions from %1$s ago</string>
+    <string name="zoom_in_live">Zoom in to see aircraft</string>
     <string name="radar_filters">Radar filters</string>
     <string name="rain_radar">Rain radar</string>
     <string name="turbulence_warnings">Turbulence warnings</string>
+    <string name="altitude_key">Callsigns and trails on the map take the colour of the altitude, in feet:</string>
     <string name="show_night">Show night</string>
     <string name="no_turbulence_warnings">No active turbulence warnings.</string>
 
@@ -60,6 +67,7 @@
     <string name="finding_flight">Finding the flight</string>
     <string name="add_flight">Add flight</string>
     <string name="flight_saved">%1$s saved to Trips.</string>
+    <string name="already_saved">%1$s on %2$s is already saved.</string>
     <string name="invalid_flight_number">Invalid flight number. Example: BA 430</string>
     <string name="route_not_found">Could not find the route of %1$s.</string>
 
@@ -96,6 +104,7 @@
     <string name="weather_now">Now: %1$s°, %2$s</string>
     <string name="ticket_details">Ticket details</string>
     <string name="ticket_help">Fill in what you know to see turbulence and seats.</string>
+    <string name="still_to_come">Still to come</string>
     <string name="departure_local">Departure, local time</string>
     <string name="arrival_local">Arrival, local time</string>
     <string name="pick_aircraft">Choose aircraft</string>
@@ -106,13 +115,10 @@
     <string name="aircraft_closest">Drawn as the %1$s, the closest model available.</string>
     <string name="aircraft_neutral">Neutral colours: there is no picture of this airline’s livery.</string>
     <string name="seats">Seats</string>
-    <string name="cabin_pending">The cabin layout appears when the aircraft is known.</string>
     <string name="seat_missing">Seat %1$s does not exist in this typical layout.</string>
     <string name="cabin_note">Typical layout of the %1$s, %2$s abreast. The airline may use another one. Exit rows are blue.</string>
     <string name="cabin_description">Typical cabin plan, %1$s rows</string>
     <string name="turbulence">Turbulence</string>
-    <string name="turbulence_needs_time">The forecast needs the flight time.</string>
-    <string name="flight_over">This flight is over.</string>
     <string name="reading_wind">Reading the wind along the route</string>
     <string name="turbulence_opens">The forecast opens 15 days before the flight, on %1$s.</string>
     <string name="no_wind_data">No wind data for this route.</string>
@@ -120,6 +126,7 @@
     <string name="turbulence_note">Estimate from the forecast wind (Open-Meteo). Not operational information.</string>
     <string name="find_aircraft">Find the aircraft</string>
     <string name="find_aircraft_later">You can find the aircraft from the day before the flight.</string>
+    <string name="look_again">Look again</string>
     <string name="finding_signal">Looking for the aircraft signal</string>
     <string name="aircraft_silent">The aircraft is not transmitting right now, or has not been assigned yet.</string>
     <string name="on_ground">On the ground</string>
@@ -138,7 +145,6 @@
     <string name="usually_on_time">Usually arrives on time</string>
     <string name="on_time">on time</string>
     <string name="flight_times">Flight times</string>
-    <string name="times_pending">The times appear when the schedule is known.</string>
     <string name="scheduled">Scheduled</string>
     <string name="actual">Actual</string>
     <string name="gate_departure">Gate departure</string>
@@ -170,7 +176,6 @@
     <string name="new_terminal">New terminal: %1$s</string>
 
     <!-- Search -->
-    <string name="search_by">By city or airport</string>
     <string name="from_question">Where from?</string>
     <string name="to_question">Where to?</string>
     <string name="search_from">From</string>
@@ -180,6 +185,10 @@
     <string name="inbound">Return</string>
     <string name="one_way">One way</string>
     <string name="direct_only">Direct only</string>
+    <string name="adults_label">Adults</string>
+    <string name="fewer_adults">One adult fewer</string>
+    <string name="more_adults">One adult more</string>
+    <string name="cabin">Cabin</string>
     <string name="cabin_economy">Economy</string>
     <string name="cabin_premium">Premium</string>
     <string name="cabin_business">Business</string>
@@ -199,7 +208,9 @@
     <string name="reading_boards">Reading the departure boards</string>
     <string name="no_direct_published">No direct flights published for this date.</string>
     <string name="who_flies">Who flies this route</string>
-    <string name="who_flies_subtitle">Open route database, without dates</string>
+    <string name="who_flies_subtitle">Open route database, without dates. Choose a number to save the flight.</string>
+    <string name="save_number_on">Save %1$s on %2$s</string>
+    <string name="open_in_trips">Open %1$s in Trips</string>
     <string name="no_known_direct">No known direct flights between these airports.</string>
     <string name="finding_routes">Finding routes</string>
     <string name="one_stop">With one stop</string>
@@ -209,6 +220,7 @@
     <string name="change_airline">Change of airline: %1$s, then %2$s</string>
     <string name="pick_city">Choose a city</string>
     <string name="place_hint">City, airport or code</string>
+    <string name="recent_places">Recent</string>
     <string name="place_not_found">No airport matches \"%1$s\".</string>
     <string name="airport_count">%1$s airports</string>
     <string name="all_airports">All airports · %1$s</string>
@@ -228,6 +240,9 @@
     <string name="emergency_note">A code can be set by mistake or during training.</string>
     <string name="airports_now">Airports now</string>
     <string name="airports_now_subtitle">FAA in the United States, observed weather in the rest of the world</string>
+    <string name="key_major">Halted, closed or bad weather</string>
+    <string name="key_minor">Possible delays</string>
+    <string name="key_ok">Normal</string>
     <string name="refresh">Refresh</string>
     <string name="reading_airports">Reading airport observations</string>
     <string name="airlines_in_air">Airlines in the air</string>
@@ -246,16 +261,20 @@
     <string name="climb">Climb</string>
     <string name="selected_altitude">Altitude selected on the autopilot: %1$s ft</string>
     <string name="flight_profile">Flight profile</string>
+    <string name="profile_description">Altitude so far: now %1$s ft, highest %2$s ft</string>
     <string name="unknown_type">Unknown type</string>
     <string name="hex_code">24-bit code</string>
     <string name="registered_operator">Registered operator</string>
     <string name="photos">Photos on Planespotters</string>
     <string name="highest_altitude">Highest point %1$s ft since the known takeoff</string>
     <string name="airport_local_time">%1$s, %2$s local time</string>
+    <string name="local_time">%1$s local time</string>
     <string name="faa_notice">FAA notice</string>
     <string name="airport_weather">Airport weather</string>
     <string name="reading_observation">Reading the observation</string>
     <string name="no_observations">This airport does not publish observations.</string>
+    <string name="show_reports">Show raw reports</string>
+    <string name="hide_reports">Hide raw reports</string>
     <string name="flight_board">Flight board</string>
     <string name="load_12_hours">Load the next 12 hours (2 units)</string>
     <string name="reading_board">Reading the board</string>
@@ -283,6 +302,7 @@
     <string name="duffel_key">Duffel key</string>
     <string name="alerts">Alerts</string>
     <string name="alerts_switch">Tell me about changes the day before and on the day of the flight</string>
+    <string name="alerts_need_key">Alerts need an AeroDataBox key. Add one above first.</string>
     <string name="alerts_note">Checks each flight up to 4 times, which spends 8 AeroDataBox units.</string>
     <string name="source_positions">Positions: adsb.lol (ODbL), adsb.fi and OpenSky Network</string>
     <string name="source_routes">Routes and aircraft: adsbdb and Virtual Radar Server (CC0)</string>

@@ -113,4 +113,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for building, branches, commit messages, 
 
 ## License
 
-[GNU General Public License v3.0 or later](LICENSE). The bundled time zones come from [mwgg/Airports](LICENSES/mwgg-airports-MIT.txt), under the MIT License; the airports from OurAirports are in the public domain, and the airlines and routes from Virtual Radar Server are CC0. The aircraft images are rendered from [FlightGear](docs/aircraft-images.md#source-and-licence)'s models, under the [GNU General Public License, version 2](LICENSES/flightgear-GPL-2.0.txt). Airline names, logos and liveries belong to their owners.
+[GNU General Public License v3.0 or later](LICENSE). The bundled time zones come from [mwgg/Airports](LICENSES/mwgg-airports-MIT.txt), under the MIT License; the airports from OurAirports are in the public domain, and the airlines and routes from Virtual Radar Server are CC0. The aircraft images are rendered from [FlightGear](docs/aircraft-images.md#source-and-licence)'s models, also under the GNU General Public License. Airline names, logos and liveries belong to their owners.

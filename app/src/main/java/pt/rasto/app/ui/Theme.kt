@@ -17,8 +17,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -26,7 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
-/** A midnight sky with amber runway lights. */
+/** A midnight sky with amber runway lights: amber is for what can be tapped or is selected. */
 object Hue {
     val ink = Color(0xFF080F1D)
     val panel = Color(0xFF101E32)
@@ -167,6 +169,8 @@ object Ico {
             "M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13z",
             "M15.500 15.500L20 20",
         )
+    val plus = icon("plus", "M12 6v12M6 12h12")
+    val minus = icon("minus", "M6 12h12")
     val close = icon("close", "M6 6l12 12M18 6L6 18")
     val back = icon("back", "M14 6l-6 6 6 6")
     val forward = icon("forward", "M10 6l6 6-6 6")
@@ -236,6 +240,7 @@ object Ico {
     val bell = icon("bell", "M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15z", "M10.500 21h3")
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoundButton(
     icon: ImageVector,
@@ -244,28 +249,62 @@ fun RoundButton(
     active: Boolean? = null,
     size: Dp = 48.dp,
     grouped: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .size(size)
-            .pressLens(interaction)
-            .then(
-                when {
-                    active == true -> Modifier.glass(fill = Glass.amber, rim = Glass.rim)
-                    grouped -> Modifier.clip(CircleShape)
-                    else -> Modifier.glass()
-                }
-            )
-            .clickable(interactionSource = interaction, role = Role.Button, onClick = onClick)
-            .semantics {
-                contentDescription = label
-                if (grouped && active != null) selected = active
-            },
-        contentAlignment = Alignment.Center,
+    // The icon has no words next to it: a long press shows them.
+    TooltipBox(
+        TooltipDefaults.rememberTooltipPositionProvider(
+            // The buttons of the map stand in a column: above one is another.
+            if (active != null) TooltipAnchorPosition.Start else TooltipAnchorPosition.Above
+        ),
+        {
+            PlainTooltip(containerColor = Hue.raised, contentColor = Hue.text) {
+                Text(label, style = Type.small)
+            }
+        },
+        rememberTooltipState(),
+        modifier,
     ) {
-        Icon(icon, null, Modifier.size(22.dp), tint = if (active == true) Hue.onAmber else Hue.text)
+        Box(
+            Modifier.size(size)
+                .pressLens(interaction)
+                .then(
+                    when {
+                        active == true -> Modifier.glass(fill = Glass.amber, rim = Glass.rim)
+                        grouped -> Modifier.clip(CircleShape)
+                        else ->
+                            Modifier.plain(
+                                CircleShape,
+                                Hue.raised.copy(alpha = if (enabled) 1f else .4f),
+                            )
+                    }
+                )
+                .clickable(
+                    interactionSource = interaction,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics {
+                    contentDescription = label
+                    if (grouped && active != null) selected = active
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                null,
+                Modifier.size(22.dp),
+                tint =
+                    when {
+                        active == true -> Hue.onAmber
+                        enabled -> Hue.text
+                        else -> Hue.muted.copy(alpha = .5f)
+                    },
+            )
+        }
     }
 }
 
@@ -281,7 +320,7 @@ fun Panel(
     Column(
         modifier
             .fillMaxWidth()
-            .glass(Glass.panel, Glass.frost)
+            .plain(Glass.panel, Hue.card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -289,15 +328,38 @@ fun Panel(
         if (title != null)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
-                    Icon(icon, null, Modifier.size(18.dp), tint = Hue.amber)
+                    Icon(icon, null, Modifier.size(18.dp), tint = Hue.muted)
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(title, style = Type.strong, color = Hue.text, modifier = Modifier.weight(1f))
+                Text(
+                    title,
+                    style = Type.strong,
+                    color = Hue.text,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
                 action?.invoke()
             }
         content()
     }
 }
+
+/** A row of a list that opens something, tall enough for a finger. */
+fun Modifier.opens(onClick: () -> Unit) =
+    fillMaxWidth()
+        .clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = 48.dp)
+        .padding(vertical = 6.dp)
+
+/** One colour of the map and what it means. */
+@Composable
+fun MapKey(color: Color, text: String) =
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Spacer(Modifier.size(10.dp).background(color, CircleShape))
+        Text(text, style = Type.small, color = Hue.muted)
+    }
 
 @Composable
 fun Tag(text: String, color: Color, modifier: Modifier = Modifier) =
@@ -317,6 +379,46 @@ fun Fact(label: String, value: String, modifier: Modifier = Modifier) =
     Column(modifier) {
         Text(label, style = Type.small, color = Hue.muted)
         Text(value, style = Type.mono)
+    }
+
+/**
+ * Values in columns that line up from row to row. When they do not fit side by side, there are
+ * fewer columns: a value never touches the next one.
+ */
+@Composable
+fun Facts(columns: Int, vararg facts: Pair<String, String>?) =
+    Layout({ facts.filterNotNull().forEach { (label, value) -> Fact(label, value) } }) {
+        cells,
+        constraints ->
+        val gap = 16.dp.roundToPx()
+        val natural = cells.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        fun widths(n: Int) =
+            List(n) { c -> natural.filterIndexed { i, _ -> i % n == c }.maxOrNull() ?: 0 }
+        val room = constraints.maxWidth
+        val n = (columns downTo 2).firstOrNull { widths(it).sum() + gap * (it - 1) <= room } ?: 1
+        val free = (room - gap * (n - 1)).coerceAtLeast(0)
+        val needed = widths(n)
+        val spare = (free - needed.sum()).coerceAtLeast(0) / n
+        val sizes =
+            if (needed.all { it <= free / n }) List(n) { free / n }
+            else needed.map { (it + spare).coerceAtMost(free) }
+        val rows =
+            cells
+                .mapIndexed { i, cell -> cell.measure(Constraints(maxWidth = sizes[i % n])) }
+                .chunked(n)
+        val space = 10.dp.roundToPx()
+        val height = rows.sumOf { row -> row.maxOf { it.height } } + space * (rows.size - 1)
+        layout(room, height.coerceAtLeast(0)) {
+            var y = 0
+            rows.forEach { row ->
+                var x = 0
+                row.forEachIndexed { c, cell ->
+                    cell.placeRelative(x, y)
+                    x += sizes[c] + gap
+                }
+                y += row.maxOf { it.height } + space
+            }
+        }
     }
 
 @Composable
@@ -348,23 +450,16 @@ private fun GlassButton(
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val accent = primary && enabled
     Button(
         onClick,
-        modifier
-            .heightIn(min = 48.dp)
-            .pressLens(interaction)
-            .glass(
-                fill = if (accent) Glass.amber else Glass.clear,
-                rim = if (accent) Glass.rim else Glass.edge,
-            ),
+        modifier.heightIn(min = 48.dp).pressLens(interaction),
         enabled = enabled,
         interactionSource = interaction,
         shape = CircleShape,
         colors =
             ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = if (accent) Hue.onAmber else Hue.text,
+                containerColor = if (primary) Hue.amber else Hue.raised,
+                contentColor = if (primary) Hue.onAmber else Hue.text,
                 disabledContainerColor = Hue.ink.copy(alpha = .28f),
                 disabledContentColor = Hue.muted,
             ),

@@ -5,34 +5,49 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Duration
 import java.time.Instant
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -87,10 +102,14 @@ fun Shell(m: AppModel) {
             }
         val selectedHex = m.selected?.hex
         val planes =
-            remember(m.traffic, saved.filter, selectedHex) {
-                m.traffic?.aircraft.orEmpty().filter {
-                    saved.filter.accepts(it) || it.hex == selectedHex
-                }
+            remember(m.traffic, saved.filter, m.selected) {
+                val received =
+                    m.traffic?.aircraft.orEmpty().filter {
+                        saved.filter.accepts(it) || it.hex == selectedHex
+                    }
+                // The open aircraft has its own updates, which go on when the map's fail.
+                val apart = m.selected?.takeIf { s -> received.none { it.hex == s.hex } }
+                received + listOfNotNull(apart)
             }
         val dots =
             remember(p, m.statuses) {
@@ -101,6 +120,7 @@ fun Shell(m: AppModel) {
         Scene(
             planes,
             m.traffic?.wide == false,
+            m.traffic != null && m.trafficError != null,
             selectedHex,
             m.trail,
             lines,
@@ -111,34 +131,40 @@ fun Shell(m: AppModel) {
         )
     }
 
-    ShellFrame(m, saved.filter.active) { bottom ->
+    ShellFrame(m, saved.filter.active) { covered ->
         MapLayer(
             scene,
             m.aim,
-            bottom,
+            saved.map,
+            covered,
             hubs,
             m.liveries,
             Modifier.fillMaxSize(),
             m::moved,
             { h -> m.traffic?.aircraft?.firstOrNull { it.hex == h }?.let(m::select) },
             { c -> m.dir.airport(c)?.let(m::openAirport) },
-            { m.toast = Strings[R.string.map_offline] },
+            { m.notice = Notice(Strings[R.string.map_offline]) },
         )
     }
 }
 
-private val dockHeight = 70.dp
 private val dockMargin = 10.dp
-private val dockSpace = dockHeight + dockMargin + 8.dp
+private val railWidth = 84.dp
 private val tabs = listOf(Page.Trips, Page.Explore, Page.Logbook, Page.Search)
 
-/** The app's frame: the map behind, a sliding sheet with three heights and the navigation bar. */
+/** A hidden panel keeps its page, which must not answer the Back button. */
+internal val LocalPanelShown = compositionLocalOf { true }
+
+/**
+ * The app's frame: the map behind, a sliding sheet with three heights and the navigation bar. On a
+ * wide window, the bar stands at the side and the sheet next to it, open or hidden.
+ */
 @Composable
 fun ShellFrame(
     m: AppModel,
     filtered: Boolean,
     startExpanded: Boolean = false,
-    map: @Composable (Int) -> Unit,
+    map: @Composable (Covered) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -148,12 +174,20 @@ fun ShellFrame(
             with(density) { (WindowInsets.statusBars.getTop(this) + 12.dp.toPx()).coerceAtMost(h) }
         val nav = WindowInsets.navigationBars.getBottom(density)
         val ime = WindowInsets.ime.getBottom(density)
-        val reserved = with(density) { dockSpace.roundToPx() }
+        val side = maxWidth >= 840.dp || (maxWidth >= 600.dp && maxWidth > maxHeight)
+        val sheetWidth = if (side) (maxWidth * .45f).coerceIn(300.dp, 400.dp) else 640.dp
+        // The camera's cutout and the system's buttons take the sides of a phone held sideways.
+        val edges = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+        // The icon and the margins take 48 dp. The label grows with the text size.
+        val dockHeight = maxOf(70.dp, 48.dp + with(density) { 14.sp.toDp() })
+        val reserved =
+            with(density) { (if (side) dockMargin else dockHeight + dockMargin + 8.dp).roundToPx() }
         val bottom = (h - maxOf(nav, ime) - reserved).coerceAtLeast(top)
         val minPanelHeight = with(density) { 240.dp.toPx() }
         // Keep the map camera steady while the keyboard changes the available panel height.
         val mapMiddle =
-            minOf((h - nav) * .45f, h - nav - reserved - minPanelHeight).coerceAtLeast(top)
+            if (side) top
+            else minOf((h - nav) * .45f, h - nav - reserved - minPanelHeight).coerceAtLeast(top)
         val middle = minOf(mapMiddle, bottom - minPanelHeight).coerceAtLeast(top)
         val stops = SheetStops(top, middle, bottom)
         val sheet = remember {
@@ -163,6 +197,7 @@ fun ShellFrame(
         val threshold = with(density) { 500.dp.toPx() }
         val closed = sheet.level == SheetLevel.Hidden
         val hidden by remember(sheet, bottom) { derivedStateOf { sheet.y >= bottom } }
+        var taps by remember { mutableIntStateOf(0) }
         val focus = LocalFocusManager.current
         LaunchedEffect(closed) { if (closed) focus.clearFocus(force = true) }
         LaunchedEffect(m.page, m.panelRequest) {
@@ -173,31 +208,70 @@ fun ShellFrame(
             if (m.stack.size > 1) m.back() else sheet.move(SheetLevel.Hidden)
         }
 
+        // What the bar and the open panel take from the start of a wide window.
+        val startSpace =
+            when {
+                !side -> 0.dp
+                closed -> dockMargin + railWidth
+                else -> dockMargin + railWidth + sheetWidth
+            }
         val mapLayer = rememberBackdrop()
+        var noticeEnd by remember { mutableIntStateOf(0) }
         Box(Modifier.fillMaxSize().backdrop(mapLayer)) {
-            map(if (closed) nav + reserved else (h - mapMiddle).roundToInt())
+            val direction = LocalLayoutDirection.current
+            val start = with(density) { startSpace.roundToPx() }
+            map(
+                Covered(
+                    edges.getLeft(density, direction) +
+                        if (direction == LayoutDirection.Ltr) start else 0,
+                    edges.getRight(density, direction) +
+                        if (direction == LayoutDirection.Rtl) start else 0,
+                    if (closed || side) nav + reserved else (h - mapMiddle).roundToInt(),
+                    noticeEnd,
+                )
+            )
         }
 
         GlassSurface(
             mapLayer,
-            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
+            Modifier.align(Alignment.TopEnd)
+                .windowInsetsPadding(edges)
+                .statusBarsPadding()
+                .padding(12.dp),
         ) {
             RoundButton(Ico.gear, Strings[R.string.data_sources], grouped = true, size = 54.dp) {
                 m.open(Page.Sources)
             }
         }
+        // Under the open panel nobody sees it, but a screen reader would still announce it.
+        val covered by remember(sheet, top) { derivedStateOf { sheet.y <= top } }
+        if (side || !covered)
+            TrafficNotice(
+                m,
+                mapLayer,
+                // Between the map's credits and the button of the data sources.
+                Modifier.align(Alignment.TopStart)
+                    .windowInsetsPadding(edges)
+                    .systemBarsPadding()
+                    .padding(top = 12.dp, start = startSpace + 52.dp, end = 78.dp, bottom = 12.dp),
+            ) {
+                noticeEnd = it
+            }
         val showTools by
             remember(middle, top, density) {
                 val limit = with(density) { maxOf(top + 272.dp.toPx(), middle - 16.dp.toPx()) }
                 derivedStateOf { sheet.y > limit }
             }
-        if (showTools) {
+        if (side || showTools) {
             GlassSurface(
                 mapLayer,
-                Modifier.align(Alignment.TopEnd).offset {
+                Modifier.align(Alignment.TopEnd).windowInsetsPadding(edges).offset {
+                    val y =
+                        if (side) top + 62.dp.toPx()
+                        else (sheet.y - 216.dp.toPx()).coerceAtLeast(top + 56.dp.toPx())
                     IntOffset(
                         -12.dp.roundToPx(),
-                        (sheet.y - 216.dp.toPx()).coerceAtLeast(top + 56.dp.toPx()).roundToInt(),
+                        y.roundToInt(),
                     )
                 },
             ) {
@@ -271,7 +345,11 @@ fun ShellFrame(
         // Keep the page in composition for drafts and scroll position, but skip placement,
         // hit testing and drawing once it is entirely off screen.
         Box(
-            Modifier.fillMaxWidth()
+            Modifier.align(if (side) Alignment.TopStart else Alignment.TopCenter)
+                .windowInsetsPadding(edges)
+                .padding(start = if (side) dockMargin + railWidth else 0.dp)
+                .widthIn(max = sheetWidth)
+                .fillMaxWidth()
                 .height(with(density) { bottom.toDp() })
                 .padding(horizontal = 6.dp)
                 .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
@@ -308,7 +386,14 @@ fun ShellFrame(
                                 .background(Hue.muted.copy(alpha = .55f), CircleShape)
                         )
                     }
-                    Box(Modifier.fillMaxWidth().weight(1f)) { PageBody(m) }
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        CompositionLocalProvider(
+                            LocalPanelShown provides !closed,
+                            LocalTabTaps provides taps,
+                        ) {
+                            PageBody(m)
+                        }
+                    }
                     if (sheet.level != SheetLevel.Expanded)
                         Spacer(Modifier.height(with(density) { (middle - top).toDp() }))
                 }
@@ -316,44 +401,188 @@ fun ShellFrame(
         }
 
         val current = m.stack.last { it in tabs }
-        Dock(
-            current,
-            mapLayer,
-            closed,
-            Modifier.align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 16.dp, vertical = dockMargin)
-                .draggable(
-                    dragState,
-                    Orientation.Vertical,
-                    enabled = closed,
-                    onDragStopped = { sheet.settle(it, threshold) },
-                ),
-            resume = { sheet.move(SheetLevel.Middle) },
-        ) { target ->
+        val select: (Page) -> Unit = { target ->
             when {
                 target != m.page -> m.tab(target)
-                !closed -> sheet.move(SheetLevel.Hidden)
+                !closed -> taps++
                 target == Page.Search -> sheet.move(SheetLevel.Expanded)
                 else -> sheet.move(SheetLevel.Middle)
             }
         }
-        m.toast?.let { t ->
-            LaunchedEffect(t) {
-                delay(3500)
-                if (m.toast == t) m.toast = null
-            }
-            Text(
-                t,
-                Modifier.align(Alignment.TopCenter)
+        if (side)
+            Dock(
+                current,
+                mapLayer,
+                true,
+                Modifier.align(Alignment.CenterStart)
+                    .windowInsetsPadding(edges)
                     .statusBarsPadding()
-                    .padding(top = 14.dp, start = 24.dp, end = 76.dp)
-                    .background(Hue.panel, Glass.field)
-                    .glass(Glass.field, Glass.clear, Glass.rim)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                style = Type.small,
+                    .navigationBarsPadding()
+                    .padding(start = dockMargin)
+                    .width(railWidth)
+                    .height(dockHeight * tabs.size),
+                select,
             )
+        else
+            Dock(
+                current,
+                mapLayer,
+                false,
+                Modifier.align(Alignment.BottomCenter)
+                    .windowInsetsPadding(edges)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(horizontal = 16.dp, vertical = dockMargin)
+                    .widthIn(max = 540.dp)
+                    .fillMaxWidth()
+                    .height(dockHeight)
+                    .draggable(
+                        dragState,
+                        Orientation.Vertical,
+                        enabled = closed,
+                        onDragStopped = { sheet.settle(it, threshold) },
+                    ),
+                select,
+            )
+        if (closed && side)
+            GlassSurface(
+                mapLayer,
+                Modifier.align(Alignment.CenterStart)
+                    .windowInsetsPadding(edges)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(start = startSpace + 8.dp),
+            ) {
+                RoundButton(Ico.forward, Strings[R.string.show_panel], grouped = true) {
+                    sheet.move(SheetLevel.Middle)
+                }
+            }
+        else if (closed)
+            // The handle is drawn on the bar, but a finger also finds it just above.
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .windowInsetsPadding(edges)
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(bottom = dockMargin + dockHeight - 14.dp)
+                    .size(96.dp, 48.dp)
+                    .clickable(
+                        remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Button,
+                    ) {
+                        sheet.move(SheetLevel.Middle)
+                    }
+                    .semantics { contentDescription = Strings[R.string.show_panel] }
+                    .padding(bottom = 6.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                Spacer(
+                    Modifier.size(46.dp, 3.dp).background(Hue.muted.copy(alpha = .5f), CircleShape)
+                )
+            }
+        NoticeBar(
+            m,
+            Modifier.align(Alignment.BottomCenter)
+                .windowInsetsPadding(edges)
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(start = startSpace)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = if (side) 16.dp else dockHeight + dockMargin + 14.dp),
+        )
+    }
+}
+
+/** A message just above the bar, where it hides no title, for long enough to act on it. */
+@Composable
+private fun NoticeBar(m: AppModel, modifier: Modifier) {
+    val n = m.notice ?: return
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(n) {
+        val usual = if (n.action == null) 4000L else 7000L
+        delay(
+            accessibility?.calculateRecommendedTimeoutMillis(
+                usual,
+                containsText = true,
+                containsControls = n.action != null,
+            ) ?: usual
+        )
+        if (m.notice === n) m.notice = null
+    }
+    Row(
+        modifier
+            .widthIn(max = 540.dp)
+            .shadow(12.dp, Glass.field)
+            .background(Hue.raised, Glass.field)
+            .border(1.dp, Hue.line, Glass.field)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .pointerInput(Unit) {}
+            .heightIn(min = 48.dp)
+            .padding(start = 16.dp, end = if (n.action == null) 16.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            n.text,
+            Modifier.weight(1f, fill = false).padding(vertical = 12.dp),
+            style = Type.small,
+        )
+        n.action?.let { label ->
+            TextButton({
+                m.notice = null
+                n.act()
+            }) {
+                Text(label, style = Type.strong)
+            }
+        }
+    }
+}
+
+/** Says on the map why it is empty or old. Otherwise a failed update looks like an empty sky. */
+@Composable
+private fun TrafficNotice(
+    m: AppModel,
+    source: GraphicsLayer?,
+    modifier: Modifier,
+    ends: (Int) -> Unit,
+) {
+    val reason = m.trafficError ?: return
+    DisposableEffect(Unit) { onDispose { ends(0) } }
+    val now = rememberNow()
+    GlassSurface(
+        source,
+        modifier
+            .onGloballyPositioned { ends(it.boundsInRoot().bottom.roundToInt()) }
+            .widthIn(max = 420.dp),
+        shape = Glass.field,
+    ) {
+        Column(
+            // Large text on a low window does not fit at once.
+            Modifier.verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                m.traffic?.let {
+                    val minutes = Duration.between(it.at, now).toMinutes().toInt()
+                    Strings[R.string.positions_from, minutes.coerceAtLeast(1).asDuration()]
+                } ?: Strings[R.string.no_live_aircraft],
+                style = Type.strong,
+            )
+            Text(
+                reason,
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = Type.small,
+                color = Hue.muted,
+            )
+            if (m.zoomHelps)
+                QuietButton(
+                    Strings[R.string.zoom_in_live],
+                    Modifier.padding(top = 4.dp),
+                    Ico.target.takeIf { LocalDensity.current.fontScale < 1.3f },
+                ) {
+                    m.zoomIn()
+                }
         }
     }
 }
@@ -376,33 +605,24 @@ private fun PageBody(m: AppModel) =
 private fun Dock(
     current: Page,
     source: GraphicsLayer?,
-    closed: Boolean,
+    vertical: Boolean,
     modifier: Modifier,
-    resume: () -> Unit,
     select: (Page) -> Unit,
 ) {
-    GlassSurface(source, modifier.widthIn(max = 540.dp).fillMaxWidth().height(dockHeight)) {
-        if (closed) {
-            Box(
-                Modifier.align(Alignment.TopCenter)
-                    .size(72.dp, 14.dp)
-                    .clickable(role = Role.Button, onClick = resume)
-                    .semantics { contentDescription = Strings[R.string.show_panel] },
-                contentAlignment = Alignment.Center,
-            ) {
-                Spacer(
-                    Modifier.size(46.dp, 3.dp).background(Hue.muted.copy(alpha = .5f), CircleShape)
+    GlassSurface(source, modifier) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 6.dp)) {
+            val slot = (if (vertical) maxHeight else maxWidth) / tabs.size
+            val labels =
+                listOf(
+                    Strings[R.string.tab_trips],
+                    Strings[R.string.tab_explore],
+                    Strings[R.string.tab_logbook],
+                    Strings[R.string.search],
                 )
-            }
-        }
-        BoxWithConstraints(
-            Modifier.fillMaxSize()
-                .padding(horizontal = 7.dp)
-                .padding(top = if (closed) 13.dp else 6.dp, bottom = 6.dp)
-        ) {
-            val slot = maxWidth / tabs.size
+            val icons = listOf(Ico.ticket, Ico.compass, Ico.book, Ico.search)
+            val style = tabStyle(labels, if (vertical) maxWidth else slot)
             val index = tabs.indexOf(current)
-            val left by
+            val near by
                 animateDpAsState(
                     slot * index,
                     spring(dampingRatio = .8f, stiffness = Spring.StiffnessMediumLow),
@@ -415,48 +635,78 @@ private fun Dock(
                     spring(dampingRatio = .8f, stiffness = Spring.StiffnessLow),
                     label = "Tab trailing edge",
                 )
+            val length = slot + maxOf(near, tail) - minOf(near, tail)
             Spacer(
-                Modifier.offset { IntOffset(minOf(left, tail).roundToPx(), 0) }
-                    .width(slot + maxOf(left, tail) - minOf(left, tail))
-                    .fillMaxHeight()
+                Modifier.offset {
+                        val at = minOf(near, tail).roundToPx()
+                        if (vertical) IntOffset(0, at) else IntOffset(at, 0)
+                    }
+                    .then(
+                        if (vertical) Modifier.fillMaxWidth().height(length)
+                        else Modifier.fillMaxHeight().width(length)
+                    )
                     .glass(fill = Glass.lens, rim = Glass.rim)
             )
-            Row(
-                Modifier.fillMaxSize().selectableGroup(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Tab(current, Page.Trips, Ico.ticket, Strings[R.string.tab_trips], select)
-                Tab(current, Page.Explore, Ico.compass, Strings[R.string.tab_explore], select)
-                Tab(current, Page.Logbook, Ico.book, Strings[R.string.tab_logbook], select)
-                Tab(current, Page.Search, Ico.search, Strings[R.string.search], select)
-            }
+            if (vertical)
+                Column(Modifier.fillMaxSize().selectableGroup()) {
+                    tabs.forEachIndexed { i, page ->
+                        Tab(
+                            current == page,
+                            icons[i],
+                            labels[i],
+                            style,
+                            Modifier.weight(1f).fillMaxWidth(),
+                        ) {
+                            select(page)
+                        }
+                    }
+                }
+            else
+                Row(Modifier.fillMaxSize().selectableGroup()) {
+                    tabs.forEachIndexed { i, page ->
+                        Tab(
+                            current == page,
+                            icons[i],
+                            labels[i],
+                            style,
+                            Modifier.weight(1f).fillMaxHeight(),
+                        ) {
+                            select(page)
+                        }
+                    }
+                }
         }
     }
 }
 
+/** Large text grows the labels together, as far as the longest one fits its rounded tab. */
 @Composable
-private fun RowScope.Tab(
-    current: Page,
-    page: Page,
+private fun tabStyle(labels: List<String>, slot: Dp): TextStyle {
+    val base = Type.strong.copy(fontSize = 12.sp)
+    val measurer = rememberTextMeasurer()
+    val widest = labels.maxOf { measurer.measure(it, base, maxLines = 1).size.width }
+    val room = with(LocalDensity.current) { (slot - 20.dp).toPx() }
+    return if (widest <= room) base else base.copy(fontSize = base.fontSize * (room / widest))
+}
+
+@Composable
+private fun Tab(
+    on: Boolean,
     icon: ImageVector,
     label: String,
-    select: (Page) -> Unit,
+    style: TextStyle,
+    modifier: Modifier,
+    select: () -> Unit,
 ) {
-    val on = current == page
     Column(
-        Modifier.weight(1f).fillMaxHeight().clip(CircleShape).selectable(
-            selected = on,
-            role = Role.Tab,
-        ) {
-            select(page)
-        },
+        modifier.clip(CircleShape).selectable(selected = on, role = Role.Tab, onClick = select),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, Modifier.size(25.dp), tint = if (on) Hue.amber else Hue.text)
         Text(
             label,
-            style = Type.strong.copy(fontSize = 12.sp),
+            style = style,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             color = if (on) Hue.amber else Hue.text,

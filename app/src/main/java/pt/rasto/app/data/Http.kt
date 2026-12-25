@@ -33,7 +33,7 @@ val JsonElement?.list: List<JsonElement>
     get() = (this as? JsonArray) ?: emptyList()
 
 object Http {
-    private var client = OkHttpClient.Builder().callTimeout(45, TimeUnit.SECONDS).build()
+    internal var client = OkHttpClient.Builder().callTimeout(45, TimeUnit.SECONDS).build()
 
     fun init(context: Context) {
         client =

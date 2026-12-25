@@ -12,7 +12,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,7 +33,7 @@ import pt.rasto.app.domain.*
 fun ExploreScreen(m: AppModel) {
     LaunchedEffect(m.ready) { if (m.ready) m.loadExplore() }
     var q by remember { mutableStateOf("") }
-    var picking by remember { mutableStateOf(false) }
+    var picking by remember(LocalTabTaps.current) { mutableStateOf(false) }
     if (picking) {
         PlacePicker(m, Strings[R.string.which_airport], { picking = false }) {
             picking = false
@@ -63,12 +67,11 @@ fun ExploreScreen(m: AppModel) {
                 Panel(icon = Ico.alert, title = Strings[R.string.emergency_codes]) {
                     m.emergencies.forEach { a ->
                         Row(
-                            Modifier.fillMaxWidth()
-                                .clickable {
-                                    m.aim = Aim(listOf(a.pos), 7.0)
-                                    m.select(a)
-                                }
-                                .padding(vertical = 8.dp)
+                            Modifier.opens {
+                                m.aim = Aim(listOf(a.pos), 7.0)
+                                m.select(a)
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 a.callsign.ifBlank { a.reg ?: a.hex },
@@ -84,7 +87,11 @@ fun ExploreScreen(m: AppModel) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(Strings[R.string.airports_now], style = Type.title)
+                    Text(
+                        Strings[R.string.airports_now],
+                        Modifier.semantics { heading() },
+                        style = Type.title,
+                    )
                     Text(
                         Strings[R.string.airports_now_subtitle],
                         style = Type.small,
@@ -94,6 +101,19 @@ fun ExploreScreen(m: AppModel) {
                 RoundButton(Ico.refresh, Strings[R.string.refresh]) { m.loadExplore(true) }
             }
         }
+        if (m.statuses is Load.Ok)
+            item {
+                // The dots that the map shows while this page is open.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    MapKey(Severity.MAJOR.color, Strings[R.string.key_major])
+                    MapKey(Severity.MINOR.color, Strings[R.string.key_minor])
+                    MapKey(Severity.OK.color, Strings[R.string.key_ok])
+                    MapKey(Severity.UNKNOWN.color, Strings[R.string.no_data])
+                }
+            }
         item {
             LoadView(m.statuses, Strings[R.string.reading_airports], m) { l ->
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -108,7 +128,11 @@ fun ExploreScreen(m: AppModel) {
         }
         item {
             Column {
-                Text(Strings[R.string.airlines_in_air], style = Type.title)
+                Text(
+                    Strings[R.string.airlines_in_air],
+                    Modifier.semantics { heading() },
+                    style = Type.title,
+                )
                 Text(
                     Strings[R.string.airlines_in_air_subtitle],
                     style = Type.small,
@@ -134,7 +158,7 @@ fun ExploreScreen(m: AppModel) {
                                     Modifier.fillMaxWidth(n / max.toFloat())
                                         .height(10.dp)
                                         .background(
-                                            Hue.amber,
+                                            Hue.sky,
                                             androidx.compose.foundation.shape.RoundedCornerShape(
                                                 3.dp
                                             ),
@@ -149,6 +173,17 @@ fun ExploreScreen(m: AppModel) {
                         }
                     }
                 }
+            }
+        }
+        // The map's own button for this hides behind the open panel.
+        item {
+            Panel(
+                icon = Ico.gear,
+                title = Strings[R.string.data_sources],
+                action = { Icon(Ico.forward, null, Modifier.size(18.dp), tint = Hue.amber) },
+                onClick = { m.open(Page.Sources) },
+            ) {
+                Note(Strings[R.string.sources_subtitle])
             }
         }
     }
@@ -182,6 +217,7 @@ private fun StatusCard(m: AppModel, s: AirportStatus) =
 @Composable
 fun AircraftScreen(m: AppModel) {
     val a = m.selected ?: return
+    val saved by m.store.data.collectAsStateWithLifecycle()
     val r = m.selectedRoute.value
     val i = m.selectedInfo.value
     val context = LocalContext.current
@@ -225,7 +261,7 @@ fun AircraftScreen(m: AppModel) {
                                 Text(r.from.iata, style = Type.code)
                                 Text(r.from.cityName, style = Type.small, color = Hue.muted)
                             }
-                            Icon(Ico.plane, null, tint = Hue.amber)
+                            Icon(Ico.plane, null, tint = Hue.sky)
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                                 Text(r.to.iata, style = Type.code)
                                 Text(r.to.cityName, style = Type.small, color = Hue.muted)
@@ -234,23 +270,18 @@ fun AircraftScreen(m: AppModel) {
                         LinearProgressIndicator(
                             { ((total - left) / total).toFloat() },
                             Modifier.fillMaxWidth(),
-                            color = Hue.amber,
+                            color = Hue.sky,
                             trackColor = Hue.raised,
                         )
-                        if (!a.onGround && (a.speedKt ?: 0.0) > 100)
-                            Note(
-                                Strings[
-                                    R.string.distance_left,
-                                    left.grouped(),
-                                    (left / (a.speedKt!! * Geo.KM_PER_NM) * 60)
-                                        .toInt()
-                                        .asDuration()]
-                            )
-                        QuietButton(Strings[R.string.save_to_trips]) {
-                            m.addByNumber(
-                                r.iataNumber ?: a.callsign,
-                                java.time.LocalDate.now(r.from.zone),
-                            ) {}
+                        distanceLeft(a, r.to)?.let { Note(it) }
+                        val number = r.iataNumber ?: a.callsign
+                        val today = java.time.LocalDate.now(r.from.zone)
+                        SaveButton(
+                            m,
+                            saved.flights.same(number, today, r.from.icao),
+                            Strings[R.string.save_to_trips],
+                        ) {
+                            m.addByNumber(number, today) {}
                         }
                     }
                 else
@@ -266,37 +297,18 @@ fun AircraftScreen(m: AppModel) {
             }
             item {
                 Panel(icon = Ico.chart, title = Strings[R.string.live]) {
-                    Row {
-                        Fact(
-                            Strings[R.string.altitude],
+                    Facts(
+                        3,
+                        Strings[R.string.altitude] to
                             if (a.onGround) Strings[R.string.on_ground_inline]
                             else "${a.altFt?.grouped() ?: "—"} ft",
-                            Modifier.weight(1f),
-                        )
-                        Fact(
-                            Strings[R.string.speed],
-                            "${a.speedKt?.toInt() ?: "—"} kt",
-                            Modifier.weight(1f),
-                        )
-                        Fact(
-                            Strings[R.string.heading],
-                            "${a.track?.toInt() ?: "—"}°",
-                            Modifier.weight(1f),
-                        )
-                    }
-                    Row {
-                        Fact(
-                            Strings[R.string.climb],
-                            "${a.climbFpm?.grouped() ?: "—"} ft/min",
-                            Modifier.weight(1f),
-                        )
-                        Fact(
-                            "Mach",
-                            a.mach?.let { String.format(Strings.locale, "%.2f", it) } ?: "—",
-                            Modifier.weight(1f),
-                        )
-                        Fact("Squawk", a.squawk ?: "—", Modifier.weight(1f))
-                    }
+                        Strings[R.string.speed] to "${a.speedKt?.toInt() ?: "—"} kt",
+                        Strings[R.string.heading] to "${a.track?.toInt() ?: "—"}°",
+                        Strings[R.string.climb] to "${a.climbFpm?.grouped() ?: "—"} ft/min",
+                        "Mach" to
+                            (a.mach?.let { String.format(Strings.locale, "%.2f", it) } ?: "—"),
+                        "Squawk" to (a.squawk ?: "—"),
+                    )
                     a.selectedAltFt?.let {
                         Note(Strings[R.string.selected_altitude, it.grouped()])
                     }
@@ -306,7 +318,9 @@ fun AircraftScreen(m: AppModel) {
                 if (t.altitudesFt.size > 3)
                     item {
                         Panel(icon = Ico.waves, title = Strings[R.string.flight_profile]) {
-                            AltitudeProfile(t.altitudesFt)
+                            // The trail is a few seconds behind the live altitude above.
+                            val now = a.altFt?.takeIf { !a.onGround && it != t.altitudesFt.last() }
+                            AltitudeProfile(t.altitudesFt + listOfNotNull(now))
                         }
                     }
             }
@@ -327,14 +341,11 @@ fun AircraftScreen(m: AppModel) {
                             r?.airline?.icao,
                         )
                         ?.let { SideView(it, name, m.dir.airline(it.airline)?.name) }
-                    Row {
-                        Fact(
-                            Strings[R.string.registration],
-                            a.reg ?: i?.reg ?: "—",
-                            Modifier.weight(1f),
-                        )
-                        Fact(Strings[R.string.hex_code], a.hex.uppercase(), Modifier.weight(1f))
-                    }
+                    Facts(
+                        2,
+                        Strings[R.string.registration] to (a.reg ?: i?.reg ?: "—"),
+                        Strings[R.string.hex_code] to a.hex.uppercase(),
+                    )
                     i?.owner?.let { Fact(Strings[R.string.registered_operator], it) }
                     val reg = a.reg ?: i?.reg
                     if (reg != null)
@@ -354,23 +365,44 @@ fun AircraftScreen(m: AppModel) {
 
 @Composable
 private fun AltitudeProfile(alt: List<Int>) {
-    Canvas(Modifier.fillMaxWidth().height(80.dp)) {
+    val spoken = Strings[R.string.profile_description, alt.last().grouped(), alt.max().grouped()]
+    Canvas(Modifier.fillMaxWidth().height(80.dp).semantics { contentDescription = spoken }) {
         val max = (alt.max()).coerceAtLeast(1000).toFloat()
-        val p = androidx.compose.ui.graphics.Path()
-        alt.forEachIndexed { i, v ->
-            val x = size.width * i / (alt.size - 1)
-            val y = size.height * (1 - v / max * .95f)
-            if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
-        }
-        drawPath(p, Hue.amber, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()))
+        fun at(i: Int) =
+            Offset(size.width * i / (alt.size - 1), size.height * (1 - alt[i] / max * .95f))
+        for (i in 1..alt.lastIndex) drawLine(
+            altitudeHue(alt[i]),
+            at(i - 1),
+            at(i),
+            2.5.dp.toPx(),
+            androidx.compose.ui.graphics.StrokeCap.Round,
+        )
     }
     Note(Strings[R.string.highest_altitude, alt.max().grouped()])
+    AltitudeKey()
 }
+
+/** What the colours of callsigns and trails mean on the map. */
+@Composable
+private fun AltitudeKey() =
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        altitudeBands.forEachIndexed { i, (from, color) ->
+            val to = altitudeBands.getOrNull(i + 1)?.first
+            MapKey(
+                color,
+                if (to == null) "${from.grouped()}+" else "${from.grouped()}–${to.grouped()}",
+            )
+        }
+    }
 
 @Composable
 fun AirportScreen(m: AppModel, icao: String) {
     val a = m.dir.airport(icao) ?: return
     var dep by remember { mutableStateOf(true) }
+    var raw by remember(icao) { mutableStateOf(false) }
     val now = rememberNow()
     val near =
         m.traffic
@@ -413,35 +445,32 @@ fun AirportScreen(m: AppModel, icao: String) {
                                 "${w.tempC?.toInt() ?: "—"}°, ${Weather.describe(w)}",
                                 style = Type.title,
                             )
-                            Row {
-                                Fact(
-                                    Strings[R.string.wind],
+                            Facts(
+                                3,
+                                Strings[R.string.wind] to
                                     "${w.windDir ?: "—"}° ${w.windKt ?: 0} kt" +
                                         (w.gustKt?.let { " (${Strings[R.string.gusts_short, it]})" }
                                             ?: ""),
-                                    Modifier.weight(1.3f),
-                                )
-                                Fact(
-                                    Strings[R.string.visibility],
-                                    Weather.visibility(w),
-                                    Modifier.weight(1.2f),
-                                )
-                                Fact("QNH", "${w.qnh?.toInt() ?: "—"}", Modifier.weight(.8f))
-                            }
+                                Strings[R.string.visibility] to Weather.visibility(w),
+                                "QNH" to "${w.qnh?.toInt() ?: "—"}",
+                            )
+                        }
+                    }
+                    val reports = listOfNotNull(m.airportMetar.value?.raw, m.airportTaf)
+                    if (reports.isNotEmpty())
+                        QuietButton(
+                            Strings[if (raw) R.string.hide_reports else R.string.show_reports]
+                        ) {
+                            raw = !raw
+                        }
+                    if (raw)
+                        reports.forEach {
                             Text(
-                                w.raw,
+                                it,
                                 style = Type.small.copy(fontFamily = FontFamily.Monospace),
                                 color = Hue.muted,
                             )
                         }
-                    }
-                    m.airportTaf?.let {
-                        Text(
-                            it,
-                            style = Type.small.copy(fontFamily = FontFamily.Monospace),
-                            color = Hue.muted,
-                        )
-                    }
                 }
             }
             item {
@@ -510,27 +539,28 @@ fun AirportScreen(m: AppModel, icao: String) {
             if (near.isNotEmpty())
                 item {
                     Panel(icon = Ico.plane, title = Strings[R.string.flying_nearby]) {
-                        near
-                            .sortedBy { it.altFt }
-                            .take(10)
-                            .forEach { p ->
-                                Row(
-                                    Modifier.fillMaxWidth()
-                                        .clickable { m.select(p) }
-                                        .padding(vertical = 6.dp)
-                                ) {
-                                    Text(
-                                        p.callsign.ifBlank { p.reg ?: p.hex },
-                                        style = Type.mono,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        "${p.type ?: ""}  ${p.altFt?.grouped() ?: "—"} ft",
-                                        style = Type.mono,
-                                        color = Hue.muted,
-                                    )
+                        Column {
+                            near
+                                .sortedBy { it.altFt }
+                                .take(10)
+                                .forEach { p ->
+                                    Row(
+                                        Modifier.opens { m.select(p) },
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            p.callsign.ifBlank { p.reg ?: p.hex },
+                                            style = Type.mono,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            "${p.type ?: ""}  ${p.altFt?.grouped() ?: "—"} ft",
+                                            style = Type.mono,
+                                            color = Hue.muted,
+                                        )
+                                    }
                                 }
-                            }
+                        }
                     }
                 }
             if (m.destinations.isNotEmpty())
@@ -544,35 +574,36 @@ fun AirportScreen(m: AppModel, icao: String) {
                                 m.destinations.size,
                             ),
                     ) {
-                        m.destinations.take(25).forEach { (d, l) ->
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .clickable {
+                        Column {
+                            m.destinations.take(25).forEach { (d, l) ->
+                                Row(
+                                    Modifier.opens {
                                         m.form =
                                             m.form.copy(from = m.dir.place(a), to = m.dir.place(d))
                                         m.open(Page.Search)
                                         m.search()
-                                    }
-                                    .padding(vertical = 6.dp)
-                            ) {
-                                Text(
-                                    d.iata,
-                                    style = Type.mono,
-                                    color = Hue.amber,
-                                    modifier = Modifier.width(52.dp),
-                                )
-                                Text(
-                                    d.cityName,
-                                    style = Type.body,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    Strings.plural(R.plurals.airlines, l.size, l.size),
-                                    style = Type.small,
-                                    color = Hue.muted,
-                                )
+                                    },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        d.iata,
+                                        style = Type.mono,
+                                        color = Hue.amber,
+                                        modifier = Modifier.width(52.dp),
+                                    )
+                                    Text(
+                                        d.cityName,
+                                        style = Type.body,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        Strings.plural(R.plurals.airlines, l.size, l.size),
+                                        style = Type.small,
+                                        color = Hue.muted,
+                                    )
+                                }
                             }
                         }
                     }
@@ -624,6 +655,8 @@ fun FiltersScreen(m: AppModel) {
                     },
                     valueRange = 0f..45000f,
                 )
+                Note(Strings[R.string.altitude_key])
+                AltitudeKey()
             }
             Panel(title = Strings[R.string.airline_and_type]) {
                 Input(
@@ -661,7 +694,7 @@ fun SourcesScreen(m: AppModel) {
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
             m.store.edit { it.copy(notify = ok) }
             Watch.schedule(context, ok)
-            if (!ok) m.toast = Strings[R.string.notifications_denied]
+            if (!ok) m.notice = Notice(Strings[R.string.notifications_denied])
         }
     Column {
         Header(Strings[R.string.data_sources], Strings[R.string.sources_subtitle], { m.back() })
@@ -702,6 +735,8 @@ fun SourcesScreen(m: AppModel) {
             }
             item {
                 Panel(icon = Ico.bell, title = Strings[R.string.alerts]) {
+                    // The checks ask AeroDataBox. Without its key they would do nothing.
+                    val possible = s.secrets.containsKey(AppModel.AERO)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             Strings[R.string.alerts_switch],
@@ -709,7 +744,7 @@ fun SourcesScreen(m: AppModel) {
                             modifier = Modifier.weight(1f),
                         )
                         Switch(
-                            s.notify,
+                            s.notify && possible,
                             { on ->
                                 if (on && Build.VERSION.SDK_INT >= 33)
                                     ask.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -718,9 +753,10 @@ fun SourcesScreen(m: AppModel) {
                                     Watch.schedule(context, on)
                                 }
                             },
+                            enabled = possible,
                         )
                     }
-                    Note(Strings[R.string.alerts_note])
+                    Note(Strings[if (possible) R.string.alerts_note else R.string.alerts_need_key])
                 }
             }
             item {
@@ -776,7 +812,7 @@ private fun KeyPanel(
                 MainButton(Strings[R.string.save_key], enabled = v.length > 10) {
                     m.store.setSecret(id, v)
                     v = ""
-                    m.toast = Strings[R.string.key_saved, name]
+                    m.notice = Notice(Strings[R.string.key_saved, name])
                 }
                 QuietButton(Strings[R.string.get_key], onClick = onGet)
             }

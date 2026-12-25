@@ -8,6 +8,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import pt.rasto.app.R
 import pt.rasto.app.Strings
+import pt.rasto.app.domain.FlightNumber
 import pt.rasto.app.domain.LatLon
 
 data class Airport(
@@ -191,6 +192,16 @@ data class SavedFlight(
             callsign = f.callsign ?: callsign,
             checkedAt = Instant.now().epochSecond,
         )
+}
+
+/** The saved flight with this number on this day and, if given, from this airport. */
+fun List<SavedFlight>.same(number: String, date: LocalDate, from: String? = null): SavedFlight? {
+    fun plain(s: String) = FlightNumber.parse(s)?.compact ?: s
+    return firstOrNull {
+        plain(it.number) == plain(number) &&
+            it.localDate == date &&
+            (from == null || it.from == from)
+    }
 }
 
 data class KnownRoute(

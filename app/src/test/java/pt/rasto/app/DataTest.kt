@@ -1,15 +1,22 @@
 package pt.rasto.app
 
 import android.content.ContextWrapper
+import android.os.Looper
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import pt.rasto.app.data.*
 import pt.rasto.app.domain.*
@@ -155,6 +162,182 @@ class DataTest {
     }
 
     @Test
+    fun `an aircraft in the air counts as the flight only on its own day`() {
+        val from = dir.airport("LPPT")!!
+        val now = Instant.parse("2027-02-14T12:00:00Z")
+        val f = SavedFlight("1", "TP 210", from = "LPPT", to = "KBOS", date = "2027-02-14")
+        // Some 2,500 km from Lisbon, so three hours into the flight.
+        val p =
+            LiveAircraft(
+                "4952c1",
+                "TAP210",
+                "CS-TUA",
+                "A339",
+                LatLon(43.0, -40.0),
+                36_000,
+                false,
+                460.0,
+                280.0,
+                0,
+                null,
+                seenAt = now.minusSeconds(20),
+            )
+        fun flies(f: SavedFlight, p: LiveAircraft, at: Instant = now) =
+            AppModel.flies(f, p, from, setOf("TAP210"), at)
+
+        assertTrue(flies(f, p))
+        assertTrue("padded number", flies(f, p.copy(callsign = "TAP0210 ")))
+        assertFalse("tomorrow's flight", flies(f.copy(date = "2027-02-15"), p))
+        assertFalse("another leg of the aircraft", flies(f, p.copy(callsign = "TAP211")))
+        assertFalse("taxiing", flies(f, p.copy(onGround = true)))
+        assertFalse("old position", flies(f, p, now.plusSeconds(600)))
+        assertFalse("cancelled", flies(f.copy(status = "Canceled"), p))
+
+        val late = Instant.parse("2027-02-14T01:30:00Z")
+        val before = p.copy(seenAt = late)
+        assertFalse("left the evening before", flies(f, before, late))
+        assertTrue("overnight", flies(f.copy(date = "2027-02-13"), before, late))
+
+        val timed = f.copy(depUtc = now.epochSecond - 4 * 3600)
+        assertTrue(flies(timed, p))
+        assertFalse(flies(timed.copy(depUtc = now.epochSecond + 20 * 3600), p))
+    }
+
+    @Test
+    fun `an altitude profile starts at the last takeoff and has no stray points`() {
+        fun at(minute: Double, lat: Double, ft: Int) =
+            TrackPoint((minute * 60).toLong(), LatLon(lat, 0.0), ft)
+        val before = listOf(at(0.0, 50.0, 38_000), at(20.0, 52.0, 12_000), at(26.0, 52.4, 0))
+        val climb =
+            listOf(
+                at(75.0, 52.41, 0),
+                at(77.0, 52.5, 5_000),
+                at(80.0, 52.8, 12_000),
+                at(80.5, 52.85, 37_998),
+                at(82.0, 53.0, 17_000),
+                at(85.0, 53.4, 23_700),
+            )
+        val flight = Live.lastFlight(before + climb)
+        assertEquals(listOf(0, 5_000, 12_000, 17_000, 23_700), flight.map { it.altFt })
+
+        // Over an ocean there are long gaps, but the aircraft has moved.
+        val crossing = listOf(at(0.0, 40.0, 36_000), at(90.0, 52.0, 38_000), at(95.0, 52.7, 37_000))
+        assertEquals(3, Live.lastFlight(crossing).size)
+    }
+
+    @Test
+    fun `the same flight is recognised however its number is written`() {
+        val day = LocalDate.of(2027, 1, 8)
+        val f = SavedFlight("a", "BA 430", from = "EGLL", to = "EHAM", date = "2027-01-08")
+        val all = listOf(f)
+        assertEquals(f, all.same("ba0430", day))
+        assertEquals(f, all.same("BA430", day, "EGLL"))
+        assertNull(all.same("BA430", day, "EHAM"))
+        assertNull(all.same("BA430", day.plusDays(1)))
+        assertNull(all.same("BA431", day))
+    }
+
+    @Test
+    fun `old positions leave the map when they mislead`() {
+        val now = Instant.parse("2027-02-14T12:00:00Z")
+        val world = LiveResult(emptyList(), "OpenSky", true, now.minusSeconds(100))
+        val close = LiveResult(emptyList(), "adsb.lol", false, now.minusSeconds(20))
+        with(AppModel) {
+            assertTrue(world.stillUseful(true, now))
+            assertTrue(world.stillUseful(false, now))
+            assertFalse(world.stillUseful(true, now.plusSeconds(60)))
+            assertTrue(close.stillUseful(false, now))
+            assertFalse("a corner of a wide view", close.stillUseful(true, now))
+        }
+        assertTrue(Live.isWide(LatLon(45.0, -3.0), Bounds(30.0, -20.0, 58.0, 14.0)))
+        assertFalse(Live.isWide(LatLon(45.0, -3.0), Bounds(43.0, -4.2, 47.0, -1.8)))
+    }
+
+    /** Answers every request from [answers], by the end of its address, or with a 404. */
+    private fun <T> offline(vararg answers: Pair<String, String>, test: (List<String>) -> T): T {
+        val real = Http.client
+        val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+        Http.client =
+            OkHttpClient.Builder()
+                .addInterceptor { chain ->
+                    val url = chain.request().url.toString()
+                    asked += url
+                    val body = answers.firstOrNull { url.endsWith(it.first) }?.second
+                    Response.Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(if (body == null) 404 else 200)
+                        .message("")
+                        .body(body.orEmpty().toResponseBody())
+                        .build()
+                }
+                .build()
+        return try {
+            test(asked)
+        } finally {
+            Http.client = real
+        }
+    }
+
+    @Test
+    fun `a route is found when the callsign pads its number with zeros`() {
+        val route =
+            """{"response":{"flightroute":{"callsign_iata":"BR88",
+            "origin":{"icao_code":"LFPG"},"destination":{"icao_code":"RCTP"}}}}"""
+        offline("/callsign/EVA88" to route) { asked ->
+            val live = Live(dir)
+            assertEquals("CDG", runBlocking { live.route("EVA088 ") }?.from?.iata)
+            assertEquals(listOf("EVA088", "EVA88"), asked.map { it.substringAfterLast('/') })
+        }
+        offline("/callsign/EVA088" to route) { asked ->
+            assertEquals("TPE", runBlocking { Live(dir).route("EVA088") }?.to?.iata)
+            assertEquals(1, asked.size)
+        }
+        assertEquals(listOf("N6002R"), Live.spellings("N6002R"))
+        assertEquals(listOf("BAW430"), Live.spellings("BAW430"))
+        assertEquals(listOf("BAW100"), Live.spellings("BAW100"))
+    }
+
+    @Test
+    fun `selecting an aircraft over a large area completes it at once`() {
+        val near = Json.parseToJsonElement(res("readsb.json"))["ac"].list.first()
+        val full = Live.readsb(near)!!
+        val far = full.copy(reg = null, type = null, mach = null, selectedAltFt = null)
+        offline("/hex/${full.hex}" to """{"ac":[$near]}""") { asked ->
+            val m = AppModel(RuntimeEnvironment.getApplication() as RastoApp)
+            m.select(far)
+            assertNull(m.selected?.reg)
+            val end = System.currentTimeMillis() + 5000
+            while (m.selected?.reg == null && System.currentTimeMillis() < end) {
+                Thread.sleep(10)
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            assertEquals(full.reg, m.selected?.reg)
+            assertEquals(full.type, m.selected?.type)
+            assertEquals(1, asked.count { "/hex/" in it })
+        }
+        offline { asked ->
+            AppModel(RuntimeEnvironment.getApplication() as RastoApp).select(full)
+            Thread.sleep(200)
+            assertFalse(asked.any { "/hex/" in it })
+        }
+    }
+
+    @Test
+    fun `the map reopens where it was left`() {
+        val m = AppModel(RuntimeEnvironment.getApplication())
+        m.visible = false
+        assertNull(m.store.data.value.map)
+        m.moved(View(LatLon(38.7, -9.1), Bounds(38.0, -10.0, 39.4, -8.2), 8.5))
+        m.visible = true
+        m.visible = false
+        val kept = m.store.data.value
+        assertEquals(MapSpot(38.7, -9.1, 8.5), kept.map)
+        val written = json.encodeToString(Saved.serializer(), kept)
+        assertEquals(kept.map, json.decodeFromString<Saved>(written).map)
+    }
+
+    @Test
     fun `changing an aircraft does not leave a stale details screen in history`() {
         val m = AppModel(RuntimeEnvironment.getApplication() as RastoApp)
         m.open(Page.Aircraft("a"))
@@ -237,6 +420,39 @@ class DataTest {
         val full =
             "<X><Airport><ARPT>LAX</ARPT><Reason>!LAX 05/277 LAX AD AP CLSD 2612241500-2612251700</Reason><Reopen>Dec 25</Reopen></Airport></X>"
         assertEquals("Closure", Weather.parseFaa(full, dir).single().title)
+    }
+
+    @Test
+    fun `faa times are on the clocks of the airport`() {
+        val now = Instant.parse("2026-12-24T23:16:03Z")
+        fun at(text: String) = Weather.faaInstant(text, now)?.toString()
+        assertEquals("2026-12-25T17:00:00Z", at("Dec 25 at 17:00 UTC."))
+        // The year is not said: a reopening is ahead, or has only just passed.
+        assertEquals("2027-01-01T08:00:00Z", at("Jan 01 at 08:00 UTC."))
+        assertEquals("2026-12-24T22:00:00Z", at("Dec 24 at 22:00 UTC."))
+        assertEquals("2026-12-24T23:45:00Z", at("6:45 pm EST"))
+        assertEquals("2026-12-25T05:30:00Z", at("12:30 am EST"))
+        assertEquals("2026-12-24T22:50:00Z", at("5:50 pm EST"))
+        for (odd in
+            listOf("Dec 25", "Foo 99 at 25:00 UTC.", "6:45 pm XYZ", "26:45 pm EST")) assertNull(
+            odd,
+            at(odd),
+        )
+
+        val s = Weather.parseFaa(res("faa.xml"), dir, now).associateBy { it.airport.iata }
+        assertTrue("Until" to "18:45 local time" in s["MCO"]!!.lines)
+        fun reopens(text: String) =
+            Weather.parseFaa(
+                    "<X><Airport><ARPT>LAX</ARPT><Reason>!LAX 05/277 LAX AD AP CLSD 2612241500-2612251700</Reason><Reopen>$text</Reopen></Airport></X>",
+                    dir,
+                    now,
+                )
+                .single()
+                .lines
+                .toMap()["Reopens"]
+        assertEquals("25 Dec, 09:00 local time", reopens("Dec 25 at 17:00 UTC."))
+        // What cannot be read is shown as it came.
+        assertEquals("Dec 25", reopens("Dec 25"))
     }
 
     @Test

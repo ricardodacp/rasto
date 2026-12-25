@@ -21,6 +21,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
+/** Where the map was left. */
+@Serializable data class MapSpot(val lat: Double, val lon: Double, val zoom: Double)
+
+/** A place chosen before, by its airports: its name depends on the language. */
+@Serializable data class RecentPlace(val label: String, val icao: List<String>)
+
 @Serializable
 data class Saved(
     @SerialName("flights") internal val records: List<SavedFlight> = emptyList(),
@@ -29,6 +35,8 @@ data class Saved(
     val unitsMonth: String = "",
     val units: Int = 0,
     val notify: Boolean = false,
+    val map: MapSpot? = null,
+    val recent: List<RecentPlace> = emptyList(),
 ) {
     // Preserve imported records from older installs, but exclude them from trips and alerts.
     @Transient val flights = records.filter { it.legacyOwner == null }

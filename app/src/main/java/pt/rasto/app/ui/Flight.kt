@@ -12,8 +12,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
@@ -54,7 +57,7 @@ fun Header(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = Type.title)
+            Text(title, Modifier.semantics { heading() }, style = Type.title)
             if (subtitle.isNotBlank()) Text(subtitle, style = Type.small, color = Hue.muted)
         }
         extra()
@@ -72,6 +75,33 @@ fun FlightScreen(m: AppModel, id: String) {
     var asking by remember { mutableStateOf(false) }
     val minutes = AppModel.minutes(f)
     val km = Geo.distanceKm(a.pos, b.pos)
+    val al by
+        produceState<Airline?>(null, f.number) {
+            value =
+                FlightNumber.parse(f.number)?.let {
+                    if (it.airline.length == 3) m.dir.airline(it.airline)
+                    else m.dir.airlineByIata(it.airline)
+                }
+        }
+    val soon = AppModel.isSoon(f, now)
+    LaunchedEffect(id, f.reg, f.callsign, soon) { if (soon) m.track(f) }
+    val callsigns =
+        remember(f.number, f.callsign, al) {
+            setOfNotNull(
+                f.callsign?.replace(" ", ""),
+                al?.let { it.icao + FlightNumber.parse(f.number)?.number },
+            )
+        }
+    val flying = x.plane.value?.takeIf { AppModel.flies(f, it, a, callsigns, now) }
+    // What the aircraft itself sends fills in for what the airline has not announced.
+    val seen =
+        if (flying == null) f
+        else
+            f.copy(
+                reg = f.reg ?: flying.reg,
+                callsign = f.callsign ?: flying.callsign.trim(),
+                aircraftType = f.aircraftType ?: flying.type,
+            )
 
     Column {
         Header(
@@ -84,21 +114,24 @@ fun FlightScreen(m: AppModel, id: String) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item {
-                Column(Modifier.fillMaxWidth().glass(TicketShape(64.dp), Glass.ticket, Glass.rim)) {
-                    Row(
-                        Modifier.height(64.dp).padding(horizontal = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            countdown(f, now),
-                            style = Type.title,
-                            color = Hue.amber,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Tag(statusText(f), statusColor(f))
-                    }
-                    Dashes(Modifier.padding(horizontal = 16.dp))
+            item("ticket") {
+                Ticket(
+                    64.dp,
+                    head = {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Ends {
+                                Text(
+                                    headline(f, flying, now),
+                                    style = Type.title,
+                                )
+                                if (flying != null && (f.delayMin ?: 0) < 5)
+                                    Tag(Strings[R.string.live], Hue.good)
+                                else Tag(statusText(f), statusColor(f))
+                            }
+                            flying?.let { distanceLeft(it, b) }?.let { Note(it) }
+                        }
+                    },
+                ) {
                     Column(
                         Modifier.padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -117,7 +150,7 @@ fun FlightScreen(m: AppModel, id: String) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Icon(Ico.plane, null, Modifier.size(16.dp), tint = Hue.amber)
+                            Icon(Ico.plane, null, Modifier.size(16.dp), tint = Hue.sky)
                             Dashes(Modifier.weight(1f))
                             Text(
                                 "${minutes?.asDuration() ?: Strings[R.string.about_duration, AppModel.estimateMinutes(a, b).asDuration()]}, ${km.grouped()} km",
@@ -138,7 +171,9 @@ fun FlightScreen(m: AppModel, id: String) {
                     }
                 }
             }
-            item {
+            // In the air, where the aircraft is matters more than the booking.
+            if (flying != null) item("where") { WhereCard(m, f, x) }
+            item("booking") {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Input(
                         f.booking,
@@ -156,9 +191,14 @@ fun FlightScreen(m: AppModel, id: String) {
                     )
                 }
             }
-            item {
-                Panel(icon = Ico.refresh, title = Strings[R.string.official_status]) {
-                    if (m.hasKey(AppModel.AERO)) {
+            // A card appears once it has something to say. What is missing is told in one place.
+            val online = m.hasKey(AppModel.AERO)
+            val over = f.isPast(now)
+            val near = ChronoUnit.DAYS.between(LocalDate.now(), f.localDate) <= 1
+            val type = x.typeOf(seen)
+            if (online)
+                item("status") {
+                    Panel(icon = Ico.refresh, title = Strings[R.string.official_status]) {
                         Text(
                             f.checkedAt?.let {
                                 Strings[
@@ -176,50 +216,49 @@ fun FlightScreen(m: AppModel, id: String) {
                             QuietButton(Strings[R.string.refresh_now], icon = Ico.refresh) {
                                 m.refresh(f)
                             }
-                    } else {
-                        Text(
-                            Strings[R.string.status_needs_key],
-                            style = Type.body,
-                            color = Hue.muted,
-                        )
-                        QuietButton(Strings[R.string.add_key], icon = Ico.gear) {
-                            m.open(Page.Sources)
-                        }
                     }
                 }
-            }
-            if (f.checkedAt == null) item { TicketData(m, f, a, b) }
-            item { AircraftCard(m, f, x) }
-            item { CabinCard(f, x) }
-            item { TurbulenceCard(m, f, a, b, x) }
-            item { WhereCard(m, f, x) }
-            item { PunctualityCard(m, f, x) }
-            item { TimelineCard(f, a, b) }
-            item {
-                val n = FlightNumber.parse(f.number)
-                val al by
-                    produceState<Airline?>(null, f.number) {
-                        value = n?.let {
-                            if (it.airline.length == 3) m.dir.airline(it.airline)
-                            else m.dir.airlineByIata(it.airline)
-                        }
+            if (flying == null && near && !over) item("where") { WhereCard(m, f, x) }
+            if (f.checkedAt == null) item("details") { TicketData(m, f, a, b) }
+            if (type != null) item("aircraft") { AircraftCard(m, seen, type, x) }
+            Cabin.like(type)?.let { item("cabin") { CabinCard(f, it) } }
+            if (f.departs != null && !over && x.turbulence != Load.Idle)
+                item("turbulence") { TurbulenceCard(m, f, a, b, x) }
+            if (online || x.punctuality !is Load.Idle)
+                item("punctuality") { PunctualityCard(m, f, x) }
+            if (f.depUtc != null) item("times") { TimelineCard(f, a, b) }
+            val later =
+                listOfNotNull(
+                    Strings[R.string.aircraft_pending].takeIf { type == null && !over },
+                    Strings[R.string.find_aircraft_later].takeIf { !near },
+                )
+            if (later.isNotEmpty())
+                item("later") {
+                    Panel(icon = Ico.clock, title = Strings[R.string.still_to_come]) {
+                        later.forEach { Note(it) }
                     }
+                }
+            if (!online)
+                item("key") {
+                    Panel(icon = Ico.gear, title = Strings[R.string.more_with_key]) {
+                        Note(Strings[R.string.status_needs_key])
+                        QuietButton(Strings[R.string.add_key]) { m.open(Page.Sources) }
+                    }
+                }
+            item("airline") {
                 Panel(
                     icon = Ico.plane,
                     title = f.airlineName.ifBlank { al?.name ?: Strings[R.string.airline] },
                 ) {
-                    Row {
-                        Fact("IATA", al?.iata ?: f.airlineIata.ifBlank { "—" }, Modifier.weight(1f))
-                        Fact("ICAO", al?.icao ?: "—", Modifier.weight(1f))
-                        Fact(
-                            Strings[R.string.callsign],
-                            f.callsign ?: Strings[R.string.not_assigned],
-                            Modifier.weight(1.4f),
-                        )
-                    }
+                    Facts(
+                        3,
+                        "IATA" to (al?.iata ?: f.airlineIata.ifBlank { "—" }),
+                        "ICAO" to (al?.icao ?: "—"),
+                        seen.callsign?.let { Strings[R.string.callsign] to it },
+                    )
                 }
             }
-            item {
+            item("notes") {
                 Panel(icon = Ico.note, title = Strings[R.string.notes]) {
                     Input(
                         f.notes,
@@ -229,7 +268,7 @@ fun FlightScreen(m: AppModel, id: String) {
                     )
                 }
             }
-            item {
+            item("delete") {
                 QuietButton(
                     Strings[R.string.delete_flight],
                     Modifier.fillMaxWidth(),
@@ -276,15 +315,18 @@ private fun End(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { m.openAirport(a) },
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        // Between the code and the time, large text would leave room for half a word.
+        val below = LocalDensity.current.fontScale >= 1.5f
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(a.iata, style = Type.code)
             Spacer(Modifier.width(10.dp))
             Text(
-                a.name,
+                if (below) "" else a.name,
                 style = Type.small,
                 color = Hue.muted,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Column(horizontalAlignment = Alignment.End) {
                 Text(
@@ -302,6 +344,7 @@ private fun End(
                     )
             }
         }
+        if (below) Text(a.name, style = Type.small, color = Hue.muted)
         val bits =
             listOfNotNull(
                 terminal?.let {
@@ -374,7 +417,7 @@ private fun TimeButton(
     var open by remember { mutableStateOf(false) }
     Column(
         modifier
-            .glass(Glass.field)
+            .field()
             .clickable { open = true }
             .heightIn(min = 56.dp)
             .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -404,18 +447,9 @@ private fun TimeButton(
 }
 
 @Composable
-private fun AircraftCard(m: AppModel, f: SavedFlight, x: FlightExtras) =
+private fun AircraftCard(m: AppModel, f: SavedFlight, type: String, x: FlightExtras) =
     Panel(icon = Ico.plane, title = Strings[R.string.aircraft]) {
         val info = x.infoFor(f)
-        val type = x.typeOf(f)
-        if (type == null) {
-            Text(
-                Strings[R.string.aircraft_pending],
-                style = Type.body,
-                color = Hue.muted,
-            )
-            return@Panel
-        }
         val name = Airframe.name(type) ?: info?.model ?: type
         Text(name, style = Type.title)
         // Null while it is looked up, so that the neutral livery does not flash first.
@@ -428,28 +462,16 @@ private fun AircraftCard(m: AppModel, f: SavedFlight, x: FlightExtras) =
                 SideView(it, name, m.dir.airline(it.airline)?.name)
             }
         }
-        Row {
-            Fact(
-                Strings[R.string.registration],
-                f.reg ?: Strings[R.string.not_assigned],
-                Modifier.weight(1f),
-            )
-            info?.owner?.let { Fact(Strings[R.string.operator], it, Modifier.weight(1f)) }
-        }
+        Facts(
+            2,
+            Strings[R.string.registration] to (f.reg ?: Strings[R.string.not_assigned]),
+            info?.owner?.let { Strings[R.string.operator] to it },
+        )
     }
 
 @Composable
-private fun CabinCard(f: SavedFlight, x: FlightExtras) =
+private fun CabinCard(f: SavedFlight, c: Cabin) =
     Panel(icon = Ico.seat, title = Strings[R.string.seats]) {
-        val c = Cabin.like(x.typeOf(f))
-        if (c == null) {
-            Text(
-                Strings[R.string.cabin_pending],
-                style = Type.body,
-                color = Hue.muted,
-            )
-            return@Panel
-        }
         val spot = f.seat.ifBlank { null }?.let(c::locate)
         if (spot != null) {
             val (row, column) = spot
@@ -510,15 +532,6 @@ fun CabinView(c: Cabin, spot: Pair<Int, Int>?) =
 @Composable
 private fun TurbulenceCard(m: AppModel, f: SavedFlight, a: Airport, b: Airport, x: FlightExtras) =
     Panel(icon = Ico.waves, title = Strings[R.string.turbulence]) {
-        val dep = f.departs
-        if (dep == null) {
-            Text(Strings[R.string.turbulence_needs_time], style = Type.body, color = Hue.muted)
-            return@Panel
-        }
-        if (f.isPast(Instant.now())) {
-            Note(Strings[R.string.flight_over])
-            return@Panel
-        }
         val days = ChronoUnit.DAYS.between(LocalDate.now(), f.localDate)
         LoadView(x.turbulence, Strings[R.string.reading_wind], m) { t ->
             if (t == null)
@@ -575,19 +588,6 @@ fun TurbulenceStrip(p: List<TurbulencePoint>) =
 @Composable
 private fun WhereCard(m: AppModel, f: SavedFlight, x: FlightExtras) =
     Panel(icon = Ico.target, title = Strings[R.string.find_aircraft]) {
-        val days = ChronoUnit.DAYS.between(LocalDate.now(), f.localDate)
-        if (days > 1) {
-            Text(
-                Strings[R.string.find_aircraft_later],
-                style = Type.body,
-                color = Hue.muted,
-            )
-            return@Panel
-        }
-        if (f.isPast(Instant.now())) {
-            Note(Strings[R.string.flight_over])
-            return@Panel
-        }
         LoadView(x.plane, Strings[R.string.finding_signal], m) { p ->
             if (p == null)
                 Text(
@@ -635,7 +635,7 @@ private fun WhereCard(m: AppModel, f: SavedFlight, x: FlightExtras) =
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuietButton(Strings[R.string.search]) { m.locate(f) }
+            QuietButton(Strings[R.string.look_again]) { m.locate(f) }
             if (f.reg != null && m.hasKey(AppModel.AERO) && x.legs !is Load.Ok)
                 QuietButton(Strings[R.string.aircraft_flights_today]) { m.loadLegs(f) }
         }
@@ -646,12 +646,7 @@ private fun PunctualityCard(m: AppModel, f: SavedFlight, x: FlightExtras) =
     Panel(icon = Ico.chart, title = Strings[R.string.arrival_punctuality]) {
         if (x.punctuality is Load.Idle) {
             Text(Strings[R.string.delay_history_of, f.number], style = Type.body, color = Hue.muted)
-            if (m.hasKey(AppModel.AERO))
-                QuietButton(Strings[R.string.see_history]) { m.loadPunctuality(f) }
-            else {
-                Note(Strings[R.string.needs_aerodatabox_key])
-                QuietButton(Strings[R.string.add_key], icon = Ico.gear) { m.open(Page.Sources) }
-            }
+            QuietButton(Strings[R.string.see_history]) { m.loadPunctuality(f) }
         }
         LoadView(x.punctuality, Strings[R.string.asking_history], m) { p ->
             if (p == null)
@@ -719,14 +714,6 @@ fun Ring(pct: Int) =
 @Composable
 private fun TimelineCard(f: SavedFlight, a: Airport, b: Airport) =
     Panel(icon = Ico.clock, title = Strings[R.string.flight_times]) {
-        if (f.depUtc == null) {
-            Text(
-                Strings[R.string.times_pending],
-                style = Type.body,
-                color = Hue.muted,
-            )
-            return@Panel
-        }
         Row {
             Spacer(Modifier.weight(1.3f))
             Text(

@@ -67,6 +67,9 @@ data class SearchForm(
     val direct: Boolean = false,
 )
 
+/** A short message and, sometimes, one thing to do about it. */
+class Notice(val text: String, val action: String? = null, val act: () -> Unit = {})
+
 class FlightExtras {
     var turbulence by mutableStateOf<Load<TurbulenceForecast?>>(Load.Idle)
     var punctuality by mutableStateOf<Load<Punctuality?>>(Load.Idle)
@@ -108,7 +111,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var ready by mutableStateOf(false)
         private set
 
-    var toast by mutableStateOf<String?>(null)
+    var notice by mutableStateOf<Notice?>(null)
 
     var view by mutableStateOf<View?>(null)
     var aim by mutableStateOf<Aim?>(null)
@@ -116,6 +119,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         private set
 
     var trafficError by mutableStateOf<String?>(null)
+        private set
+
+    /** OpenSky refused a wide view. Closer ones have other sources. */
+    var zoomHelps by mutableStateOf(false)
         private set
 
     var radar by mutableStateOf<String?>(null)
@@ -192,7 +199,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         set(value) {
             if (field == value) return
             field = value
-            if (value) view?.let { startTraffic(it, 0) } else trafficJob?.cancel()
+            if (value) view?.let { startTraffic(it, 0) }
+            else {
+                trafficJob?.cancel()
+                view?.let { v ->
+                    store.edit { it.copy(map = MapSpot(v.center.lat, v.center.lon, v.zoom)) }
+                }
+            }
         }
 
     private var searchJob: Job? = null
@@ -302,30 +315,48 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun pollTraffic(v: View) {
-        try {
-            val r = withContext(Dispatchers.Default) { live.inView(v.center, v.bounds) }
+        val r =
+            try {
+                withContext(Dispatchers.Default) { live.inView(v.center, v.bounds) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val wide = Live.isWide(v.center, v.bounds)
+                trafficError = e.friendly("OpenSky")
+                zoomHelps = wide && e is ApiError
+                traffic = traffic?.takeIf { it.stillUseful(wide, Instant.now()) }
+                null
+            }
+        if (r != null) {
             traffic = r
             trafficError = null
-            selected?.let { s ->
-                val fresh =
-                    if (r.wide) runCatching { live.byHex(s.hex) }.getOrNull()
-                    else r.aircraft.firstOrNull { it.hex == s.hex }
-                if (fresh != null && selected?.hex == s.hex) {
-                    selected = fresh
-                    trail = trail?.let { t ->
-                        if (t.points.last() != fresh.pos)
-                            Trail(
-                                Geo.unwrap(t.points + fresh.pos),
-                                t.altitudesFt + (fresh.altFt ?: 0),
-                            )
-                        else t
-                    }
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            trafficError = e.friendly("OpenSky")
+            zoomHelps = false
+        }
+        selected?.let { s ->
+            val fresh =
+                if (r == null || r.wide) runCatching { live.byHex(s.hex) }.getOrNull()
+                else r.aircraft.firstOrNull { it.hex == s.hex }
+            if (fresh != null) follow(s.hex, fresh)
+        }
+    }
+
+    /** Goes close enough for the sources that do not cover large areas. */
+    fun zoomIn() {
+        view?.let { aim = Aim(listOf(it.center), 7.0) }
+    }
+
+    /** Updates the selected aircraft, unless another one was chosen in the meantime. */
+    private fun follow(hex: String, fresh: LiveAircraft) {
+        if (selected?.hex != hex) return
+        selected = fresh
+        trail = trail?.let { t ->
+            if (t.points.last() != fresh.pos)
+                Trail(
+                    Geo.unwrap(t.points + fresh.pos),
+                    t.altitudesFt +
+                        (fresh.altFt ?: if (fresh.onGround) 0 else t.altitudesFt.last()),
+                )
+            else t
         }
     }
 
@@ -337,6 +368,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         selected = a
         trail = null
         open(Page.Aircraft(a.hex))
+        // OpenSky sends no registration, type or Mach. Do not wait for the next poll to get them.
+        if (a.reg == null)
+            load("adsb.lol", { l: Load<LiveAircraft?> -> l.value?.let { follow(a.hex, it) } }) {
+                live.byHex(a.hex)
+            }
         load(
             "OpenSky",
             { l: Load<Trail?> -> if (selected?.hex == a.hex) l.value?.let { trail = it } },
@@ -356,7 +392,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 "RainViewer",
                 { l: Load<String?> ->
                     l.value?.let { radar = it }
-                    if (l is Load.Fail) toast = l.message
+                    if (l is Load.Fail) notice = Notice(l.message)
                 },
             ) {
                 weather.radarTiles()
@@ -371,9 +407,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 { l: Load<List<Sigmet>> ->
                     l.value?.let {
                         sigmets = it
-                        if (it.isEmpty()) toast = Strings[R.string.no_turbulence_warnings]
+                        if (it.isEmpty()) notice = Notice(Strings[R.string.no_turbulence_warnings])
                     }
-                    if (l is Load.Fail) toast = l.message
+                    if (l is Load.Fail) notice = Notice(l.message)
                 },
             ) {
                 weather.turbulenceSigmets()
@@ -393,7 +429,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 icao?.let { live.find("callsign", it) }
                     ?: live.find("reg", q)
                     ?: live.find("callsign", q.replace("-", ""))
-            if (hit == null) toast = Strings[R.string.nothing_in_air, q]
+            if (hit == null) notice = Notice(Strings[R.string.nothing_in_air, q])
             else {
                 aim = Aim(listOf(hit.pos), 7.0)
                 select(hit)
@@ -401,7 +437,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            toast = e.friendly("adsb.lol")
+            notice = Notice(e.friendly("adsb.lol"))
         }
     }
 
@@ -438,6 +474,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             listOf("7700", "7600", "7500")
                 .flatMap { live.findAll("sqk", it) }
                 .filter { !it.onGround }
+        }
+    }
+
+    /** Keeps the places chosen last, for the next time the picker opens. */
+    fun remember(p: Place) {
+        val chosen = RecentPlace(p.label, p.airports.map { it.icao })
+        store.edit { s ->
+            s.copy(recent = (listOf(chosen) + s.recent.filter { it.icao != chosen.icao }).take(6))
         }
     }
 
@@ -515,33 +559,63 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             }
     }
 
-    fun save(f: SavedFlight) {
-        store.put(f)
-        toast = Strings[R.string.flight_saved, f.number]
-        if (hasKey(AERO) && f.checkedAt == null) refresh(f)
+    /** Saves the flights that are not in Trips yet. The message can take them out again. */
+    fun save(flights: List<SavedFlight>) {
+        val kept = store.data.value.flights
+        val new = flights.filter { kept.same(it.number, it.localDate, it.from) == null }
+        if (new.isEmpty()) {
+            flights
+                .firstNotNullOfOrNull { kept.same(it.number, it.localDate, it.from) }
+                ?.let(::alreadySaved)
+            return
+        }
+        new.forEach(store::put)
+        notice =
+            Notice(
+                Strings[R.string.flight_saved, new.joinToString { it.number }],
+                Strings[R.string.undo],
+            ) {
+                val ids = new.map { it.id }
+                stack = stack.filterNot { it is Page.Flight && it.id in ids }
+                ids.forEach(store::remove)
+            }
+        if (hasKey(AERO)) new.filter { it.checkedAt == null }.forEach(::refresh)
+    }
+
+    private fun alreadySaved(f: SavedFlight) {
+        notice =
+            Notice(
+                Strings[R.string.already_saved, f.number, f.localDate.short()],
+                Strings[R.string.open],
+            ) {
+                openFlight(f)
+            }
     }
 
     fun saveInfo(i: FlightInfo, date: LocalDate) {
         val from = i.dep.airport ?: return
         val to = i.arr.airport ?: return
         save(
-            SavedFlight(
-                    UUID.randomUUID().toString(),
-                    FlightNumber.parse(i.number)?.toString() ?: i.number,
-                    from = from.icao,
-                    to = to.icao,
-                    date = date.toString(),
-                )
-                .merge(i)
+            listOf(
+                SavedFlight(
+                        UUID.randomUUID().toString(),
+                        FlightNumber.parse(i.number)?.toString() ?: i.number,
+                        from = from.icao,
+                        to = to.icao,
+                        date = date.toString(),
+                    )
+                    .merge(i)
+            )
         )
     }
 
-    fun saveSlice(s: Slice, price: String?) =
-        s.segments.forEach { g ->
-            val a = g.from
-            val b = g.to
-            if (a != null && b != null)
-                save(
+    fun saveFare(o: Fare) =
+        save(
+            o.slices
+                .flatMap { it.segments }
+                .mapNotNull { g ->
+                    val a = g.from ?: return@mapNotNull null
+                    val b = g.to ?: return@mapNotNull null
                     SavedFlight(
                         UUID.randomUUID().toString(),
                         "${g.carrier.iata} ${g.number}",
@@ -553,10 +627,26 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         g.departs.atZone(a.zone).toEpochSecond(),
                         g.arrives.atZone(b.zone).toEpochSecond(),
                         aircraftType = Cabin.typeFromModel(g.aircraft),
-                        price = price,
+                        price = money(o.amount, o.currency),
                     )
+                }
+        )
+
+    /** Saves a flight of the route database, whose cities are known. A key then adds the times. */
+    fun saveKnown(r: KnownRoute, number: String, date: LocalDate) =
+        save(
+            listOf(
+                SavedFlight(
+                    UUID.randomUUID().toString(),
+                    number,
+                    r.airline.iata,
+                    r.airline.name,
+                    r.from.icao,
+                    r.to.icao,
+                    date.toString(),
                 )
-        }
+            )
+        )
 
     /**
      * Adds a flight by its number. With a key it brings the schedule; without one it uses the known
@@ -566,8 +656,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val n = FlightNumber.parse(text)
             if (n == null) {
-                toast = Strings[R.string.invalid_flight_number]
+                notice = Notice(Strings[R.string.invalid_flight_number])
                 done(false)
+                return@launch
+            }
+            store.data.value.flights.same(n.compact, date)?.let {
+                alreadySaved(it)
+                done(true)
                 return@launch
             }
             try {
@@ -582,26 +677,29 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                         }
                 val r = live.route(n.compact)
                 if (r?.from == null || r.to == null) {
-                    toast = Strings[R.string.route_not_found, n]
+                    notice = Notice(Strings[R.string.route_not_found, n])
                     done(false)
                     return@launch
                 }
                 save(
-                    SavedFlight(
-                        UUID.randomUUID().toString(),
-                        r.iataNumber?.let { FlightNumber.parse(it)?.toString() } ?: n.toString(),
-                        r.airline?.iata.orEmpty(),
-                        r.airline?.name.orEmpty(),
-                        r.from.icao,
-                        r.to.icao,
-                        date.toString(),
+                    listOf(
+                        SavedFlight(
+                            UUID.randomUUID().toString(),
+                            r.iataNumber?.let { FlightNumber.parse(it)?.toString() }
+                                ?: n.toString(),
+                            r.airline?.iata.orEmpty(),
+                            r.airline?.name.orEmpty(),
+                            r.from.icao,
+                            r.to.icao,
+                            date.toString(),
+                        )
                     )
                 )
                 done(true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                toast = e.friendly(if (hasKey(AERO)) "AeroDataBox" else "adsbdb")
+                notice = Notice(e.friendly(if (hasKey(AERO)) "AeroDataBox" else "adsbdb"))
                 done(false)
             }
         }
@@ -623,7 +721,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val x = extras(f.id)
         load("NOAA", { x.metars = it }) { weather.metars(listOf(f.from, f.to)) }
         loadTurbulence(f)
-        val soon = f.localDate <= LocalDate.now().plusDays(1) && !f.isPast(Instant.now())
+        val soon = isSoon(f, Instant.now())
         if (soon && hasKey(AERO) && (f.checkedAt ?: 0) < Instant.now().epochSecond - 900)
             refresh(f).invokeOnCompletion {
                 viewModelScope.launch {
@@ -664,17 +762,26 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Where this flight's aircraft is now: first by registration, then by callsign. */
-    fun locate(f: SavedFlight) =
-        load("adsb.lol", { extras(f.id).plane = it }) {
-            val n = FlightNumber.parse(f.number)
-            f.reg?.let { live.find("reg", it) }
-                ?: f.callsign?.let { live.find("callsign", it) }
-                ?: n?.let {
-                    dir.airlineByIata(it.airline)?.let { a ->
-                        live.find("callsign", a.icao + it.number)
-                    }
+    fun locate(f: SavedFlight) = load("adsb.lol", { extras(f.id).plane = it }) { findPlane(f) }
+
+    private suspend fun findPlane(f: SavedFlight): LiveAircraft? {
+        val n = FlightNumber.parse(f.number)
+        return f.reg?.let { live.find("reg", it) }
+            ?: f.callsign?.let { live.find("callsign", it) }
+            ?: n?.let {
+                dir.airlineByIata(it.airline)?.let { a ->
+                    live.find("callsign", a.icao + it.number)
                 }
+            }
+    }
+
+    /** Repeats the search while the flight's page is open. A failure keeps the last position. */
+    suspend fun track(f: SavedFlight) {
+        while (true) {
+            delay(30_000)
+            if (visible) runCatching { findPlane(f) }.onSuccess { extras(f.id).plane = Load.Ok(it) }
         }
+    }
 
     fun loadLegs(f: SavedFlight) {
         val r = f.reg ?: return
@@ -721,9 +828,41 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val AERO = "aerodatabox"
         const val DUFFEL = "duffel"
+        private const val CRUISE_KMH = 830
+
+        /**
+         * Whether to keep these positions on the map after a failed update. The map moves each
+         * aircraft on by its speed for 150 seconds. A close view says nothing about a wide one.
+         */
+        internal fun LiveResult.stillUseful(wideNow: Boolean, now: Instant) =
+            (wide || !wideNow) && Duration.between(at, now).seconds <= 150
 
         fun estimateMinutes(a: Airport, b: Airport) =
-            (Geo.distanceKm(a.pos, b.pos) / 830 * 60 + 30).toInt()
+            (Geo.distanceKm(a.pos, b.pos) / CRUISE_KMH * 60 + 30).toInt()
+
+        /** The aircraft can be found from the day before the flight. */
+        fun isSoon(f: SavedFlight, now: Instant) =
+            f.localDate <= LocalDate.now().plusDays(1) && !f.isPast(now)
+
+        /**
+         * Whether [p] is in the air on this very flight. The same callsign flies on other days, so
+         * the departure is worked out from the distance flown and compared with the ticket.
+         */
+        fun flies(
+            f: SavedFlight,
+            p: LiveAircraft,
+            from: Airport,
+            callsigns: Set<String>,
+            now: Instant,
+        ): Boolean {
+            if (p.onGround || f.status == "Canceled") return false
+            if (Duration.between(p.seenAt, now).toMinutes() >= 5) return false
+            if (Live.spellings(p.callsign.trim()).none { it in callsigns }) return false
+            val hours = Geo.distanceKm(from.pos, p.pos) / CRUISE_KMH
+            val left = now.minusSeconds((hours * 3600).toLong())
+            return f.departs?.let { Duration.between(it, left).abs().toHours() < 6 }
+                ?: (left.atZone(from.zone).toLocalDate() == f.localDate)
+        }
 
         fun ticketTimes(
             f: SavedFlight,

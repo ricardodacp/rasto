@@ -4,6 +4,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -15,7 +16,14 @@ import pt.rasto.app.domain.Bounds
 import pt.rasto.app.domain.Geo
 import pt.rasto.app.domain.LatLon
 
-data class LiveResult(val aircraft: List<LiveAircraft>, val source: String, val wide: Boolean)
+data class LiveResult(
+    val aircraft: List<LiveAircraft>,
+    val source: String,
+    val wide: Boolean,
+    val at: Instant = Instant.now(),
+)
+
+internal class TrackPoint(val at: Long, val pos: LatLon, val altFt: Int)
 
 /** Live positions: adsb.lol and adsb.fi up close, OpenSky for large areas. */
 class Live(private val dir: Directory) {
@@ -28,8 +36,8 @@ class Live(private val dir: Directory) {
     private val types = ConcurrentHashMap<String, String>()
 
     suspend fun inView(center: LatLon, bounds: Bounds): LiveResult {
-        val radiusNm = Geo.distanceKm(center, LatLon(bounds.north, bounds.east)) / Geo.KM_PER_NM
-        if (radiusNm <= 250) {
+        val radiusNm = radiusNm(center, bounds)
+        if (radiusNm <= CLOSE_NM) {
             val where = Triple(fmt(center.lat), fmt(center.lon), radiusNm.toInt().coerceAtLeast(10))
             runCatching {
                 Http.json(
@@ -99,15 +107,20 @@ class Live(private val dir: Directory) {
                     "https://opensky-network.org/api/tracks/all?icao24=${hex.lowercase()}&time=0"
                 )["path"]
                 .list
-        val pts = path.mapNotNull { p ->
+        val seen = path.mapNotNull { p ->
             if (p.list.size < 4) return@mapNotNull null
-            LatLon(
-                p.list[1].num ?: return@mapNotNull null,
-                p.list[2].num ?: return@mapNotNull null,
-            ) to ((p.list[3].num ?: 0.0) / 0.3048).toInt().coerceAtLeast(0)
+            TrackPoint(
+                p.list[0].num?.toLong() ?: return@mapNotNull null,
+                LatLon(
+                    p.list[1].num ?: return@mapNotNull null,
+                    p.list[2].num ?: return@mapNotNull null,
+                ),
+                ((p.list[3].num ?: return@mapNotNull null) / 0.3048).toInt().coerceAtLeast(0),
+            )
         }
+        val pts = lastFlight(seen)
         return if (pts.size < 2) null
-        else Trail(Geo.unwrap(pts.map { it.first }), pts.map { it.second })
+        else Trail(Geo.unwrap(pts.map { it.pos }), pts.map { it.altFt })
     }
 
     suspend fun route(callsign: String): CallsignRoute? {
@@ -117,10 +130,12 @@ class Live(private val dir: Directory) {
             }
         if (cs in routes) return routes[cs]
         val r =
-            try {
-                Http.json("https://api.adsbdb.com/v0/callsign/$cs")["response"]["flightroute"]
-            } catch (e: ApiError) {
-                if (e.code == 404) null else throw e
+            spellings(cs).firstNotNullOfOrNull {
+                try {
+                    Http.json("https://api.adsbdb.com/v0/callsign/$it")["response"]["flightroute"]
+                } catch (e: ApiError) {
+                    if (e.code == 404) null else throw e
+                }
             }
         val out = r?.let {
             val al = it["airline"]
@@ -161,7 +176,52 @@ class Live(private val dir: Directory) {
     }
 
     companion object {
+        /** The largest radius that adsb.lol and adsb.fi answer for. */
+        private const val CLOSE_NM = 250
+
+        private fun radiusNm(center: LatLon, bounds: Bounds) =
+            Geo.distanceKm(center, LatLon(bounds.north, bounds.east)) / Geo.KM_PER_NM
+
+        /** Whether only OpenSky covers this view. */
+        fun isWide(center: LatLon, bounds: Bounds) = radiusNm(center, bounds) > CLOSE_NM
+
+        /**
+         * The part of a track since the last takeoff. OpenSky joins flights with a short stop and
+         * marks few points as on the ground, so what tells a stop is that the aircraft hardly moved
+         * for five minutes. It also sends stray altitudes: going back from the newest point, those
+         * that no airliner could climb or descend to are left out.
+         */
+        internal fun lastFlight(track: List<TrackPoint>): List<TrackPoint> {
+            val start =
+                (1..track.lastIndex).lastOrNull { i ->
+                    val hours = (track[i].at - track[i - 1].at) / 3600.0
+                    val nm = Geo.distanceKm(track[i - 1].pos, track[i].pos) / Geo.KM_PER_NM
+                    hours * 60 >= 5 && nm / hours < 40
+                } ?: 0
+            val out = ArrayDeque<TrackPoint>()
+            for (p in track.drop(start).asReversed()) {
+                val next = out.firstOrNull()
+                val minutes = if (next == null) 0.0 else (next.at - p.at) / 60.0
+                // The altitudes come in steps of 1,000 ft.
+                if (next == null || abs(next.altFt - p.altFt) <= 2000 + 10_000 * minutes)
+                    out.addFirst(p)
+            }
+            return out
+        }
+
+        private val paddedNumber = Regex("^([A-Z]{3})0+(\\d.*)$")
+
         private fun fmt(d: Double) = String.format(Locale.ROOT, "%.3f", d)
+
+        /**
+         * Some crews send EVA088 for the flight that the route database knows as EVA88. Only an
+         * airline's three-letter code counts: the zeros of a registration like N6002R matter.
+         */
+        internal fun spellings(callsign: String): List<String> =
+            listOfNotNull(
+                callsign,
+                paddedNumber.find(callsign)?.let { it.groupValues[1] + it.groupValues[2] },
+            )
 
         fun readsb(a: JsonElement): LiveAircraft? {
             val ground = a["alt_baro"].str == "ground"

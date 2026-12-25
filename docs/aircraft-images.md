@@ -26,7 +26,9 @@ A livery shows how the airline paints its fleet, not one particular aircraft: th
 
 The images are rendered from the models and textures of [FlightGear](https://www.flightgear.org/)'s AI traffic, in `AI/Aircraft` of [fgdata](https://gitlab.com/flightgear/fgdata) at commit `ce3e2488fc2bbf32314c49a7f763f2543cd1f35c`. Their files credit Brett Harrison, Ian (Yves) Tolosa, Innis Cunningham, Erik Hofman and Camil Valiquette, among others.
 
-fgdata is distributed under the [GNU General Public License, version 2](../LICENSES/flightgear-GPL-2.0.txt). FlightGear encourages contributors to allow later versions too, but the individual files do not say whether they do.
+Rasto uses them under the GNU General Public License, version 3 or later, like the rest of the app. fgdata's [README](https://gitlab.com/flightgear/fgdata/-/blob/ce3e2488fc2bbf32314c49a7f763f2543cd1f35c/README.md) places it under the GNU GPL without naming a version, and includes the text of [version 2](../LICENSES/flightgear-GPL-2.0.txt). Section 9 of that text allows any published version when none is specified. [Debian](https://metadata.ftp-master.debian.org/changelogs/main/f/flightgear-data/unstable_copyright) also lists these files as version 2 or later.
+
+FlightGear's [policy](https://www.flightgear.org/about/policy) asks for GPL-compatible contributions and encourages, but does not require, allowing later versions. The aircraft files carry no licence notes of their own, so check for one when adding a model.
 
 Airline names, logos and liveries are trademarks of their owners. They only identify who flies each aircraft.
 

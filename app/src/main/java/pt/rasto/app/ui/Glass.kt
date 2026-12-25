@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -27,13 +28,15 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
-/** Frosted surfaces for content, clear lenses for controls and amber for primary actions. */
+/**
+ * Glass is for what floats over the map: the panel, the bar and the map's buttons. Inside the panel
+ * only the tickets stand out; cards, fields and buttons are plain.
+ */
 internal object Glass {
     val sheet = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
     val panel = RoundedCornerShape(24.dp)
     val field = RoundedCornerShape(18.dp)
 
-    val frost = Brush.linearGradient(listOf(Color(0x20D2E8FF), Color(0x0FACC4EB)))
     val clear =
         Brush.verticalGradient(
             0f to Color(0x37FFFFFF),
@@ -65,6 +68,13 @@ internal fun Modifier.glass(
     fill: Brush = Glass.clear,
     rim: Brush = Glass.edge,
 ) = clip(shape).background(fill).border(1.dp, rim, shape)
+
+internal fun Modifier.plain(shape: Shape, color: Color) = clip(shape).background(color)
+
+/** The look of a text field, also for what opens a list, a calendar or a clock. */
+internal fun Modifier.field() =
+    plain(Glass.field, Hue.ink.copy(alpha = .20f))
+        .border(1.dp, Hue.muted.copy(alpha = .38f), Glass.field)
 
 @Composable
 internal fun Modifier.pressLens(source: MutableInteractionSource): Modifier {
@@ -116,7 +126,10 @@ internal fun Modifier.backdrop(frost: GraphicsLayer?): Modifier {
     }
 }
 
-/** Sample the blurred backdrop under the glass. Text, icons and the rim stay sharp. */
+/**
+ * Sample the blurred backdrop under the glass. Text, icons and the rim stay sharp. Taps stop here,
+ * so that a gap between controls does not reach the map behind.
+ */
 @Composable
 internal fun GlassSurface(
     source: GraphicsLayer?,
@@ -142,7 +155,13 @@ internal fun GlassSurface(
                     )
                 )
         }
-    Box(modifier.shadow(12.dp, shape, clip = false).clip(shape).border(1.dp, Glass.rim, shape)) {
+    Box(
+        modifier
+            .shadow(12.dp, shape, clip = false)
+            .clip(shape)
+            .border(1.dp, Glass.rim, shape)
+            .pointerInput(Unit) {}
+    ) {
         if (source != null) {
             var origin by remember { mutableStateOf(Offset.Zero) }
             Spacer(
@@ -164,7 +183,9 @@ internal fun GlassSurface(
                     Brush.radialGradient(
                         listOf(Color(0x3894E8FF), Color.Transparent),
                         center = Offset(size.width * .14f, 0f),
-                        radius = if (sheet) 220.dp.toPx() else size.minDimension * 1.5f,
+                        radius =
+                            if (sheet) 220.dp.toPx()
+                            else (size.minDimension * 1.5f).coerceAtMost(220.dp.toPx()),
                     )
                 val reflection =
                     Brush.verticalGradient(
