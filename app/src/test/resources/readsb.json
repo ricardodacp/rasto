@@ -1,0 +1,9 @@
+{"ac":[
+{"hex":"407798","type":"adsb_icao","flight":"BAW247  ","r":"G-XWBB","t":"A35K","alt_baro":35000,"alt_geom":36450,"gs":513.4,"ias":292,"tas":492,"mach":0.852,"wd":44,"ws":22,"oat":-54,"tat":-22,"track":209.91,"track_rate":-0.03,"roll":-0.70,"mag_heading":210.06,"true_heading":209.27,"baro_rate":0,"geom_rate":0,"squawk":"1152","emergency":"none","category":"A5","nav_qnh":1013.6,"nav_altitude_mcp":35008,"nav_heading":210.23,"lat":39.778887,"lon":-8.773560,"nic":8,"rc":186,"seen_pos":0.475,"version":2,"nic_baro":1,"nac_p":10,"nac_v":2,"sil":3,"sil_type":"perhour","gva":2,"sda":2,"alert":0,"spi":0,"mlat":[],"tisb":[],"messages":114487,"seen":0.4,"rssi":-23.0,"dst":87.927,"dir":182.8}
+]
+,"msg": "No error"
+,"now": 1798154179000
+,"total": 1
+,"ctime": 1798154179000
+,"ptime": 0
+}

@@ -1,0 +1,196 @@
+package pt.rasto.app
+
+import java.io.File
+import java.time.Instant
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import pt.rasto.app.data.*
+import pt.rasto.app.domain.*
+import pt.rasto.app.ui.*
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class DataTest {
+    private val dir = Directory { File("src/main/assets/$it").inputStream() }
+
+    private fun res(name: String) = File("src/test/resources/$name").readText()
+
+    @Test
+    fun `the directory finds airports without accents`() {
+        assertEquals("LPPR", dir.search("porto").first().airports.first().icao)
+        assertEquals(
+            "GRU",
+            dir.search("sao paulo").first { it.airports.size == 1 }.airports[0].iata,
+        )
+        assertTrue(dir.search("london").first().airports.size > 3)
+        assertEquals("Brussels", dir.airport("BRU")!!.cityName)
+        assertEquals("London", dir.airport("LGW")!!.cityName)
+        assertEquals("BRU", dir.search("zaventem").first().airports[0].iata)
+        assertEquals("Lyon", dir.airport("LYS")!!.cityName)
+        assertEquals("Toulouse", dir.airport("TLS")!!.cityName)
+        assertEquals("LYS", dir.search("colombier").first().airports[0].iata)
+        for ((q, code) in
+            listOf(
+                "amesterdao" to "AMS",
+                "amsterdam" to "AMS",
+                "chania" to "CHQ",
+                "souda" to "CHQ",
+                "lanzarote" to "ACE",
+                "bergamo" to "BGY",
+            )) assertTrue(q, dir.search(q).any { p -> p.airports.any { it.iata == code } })
+        listOf("bruxelas", "brussels").forEach { q ->
+            assertTrue(q, dir.search(q).first().airports.any { it.iata == "BRU" })
+        }
+        assertEquals("Europe/Lisbon", dir.airport("OPO")!!.zone.id)
+        assertEquals("America/New_York", dir.airport("JFK")!!.zone.id)
+        assertTrue(dir.airports.all { runCatching { java.time.ZoneId.of(it.tz) }.isSuccess })
+    }
+
+    @Test
+    @Config(qualifiers = "pt-rPT")
+    fun `cities and words follow the language`() {
+        assertEquals("Bruxelas", dir.airport("BRU")!!.cityName)
+        assertEquals("Londres", dir.airport("LGW")!!.cityName)
+        assertEquals("Lyon", dir.airport("LYS")!!.cityName)
+        assertEquals("Todos os aeroportos · Reino Unido", dir.search("london").first().detail)
+        assertEquals("Voo calmo do início ao fim", outlook(List(5) { Bump.SMOOTH }))
+        assertEquals("12 min depois", medianText(12))
+        assertEquals("1 h 05", 65.asDuration())
+        val everyLondon = dir.search("london").first()
+        RuntimeEnvironment.setQualifiers("en")
+        assertEquals("London", dir.renamed(everyLondon).label)
+        assertEquals("All airports · United Kingdom", dir.renamed(everyLondon).detail)
+        assertEquals("London", dir.airport("LGW")!!.cityName)
+        assertEquals("Smooth flight from start to finish", outlook(List(5) { Bump.SMOOTH }))
+    }
+
+    @Test
+    fun `known routes between cities`() = runBlocking {
+        val lhr = listOf(dir.airport("LHR")!!)
+        val ams = listOf(dir.airport("AMS")!!)
+        assertTrue(dir.direct(lhr, ams).map { it.airline.iata }.containsAll(listOf("BA", "KL")))
+        assertTrue(
+            "no cargo",
+            dir.direct(lhr, ams).none { it.airline.icao in setOf("BCS", "DHK", "FDX", "UPS") },
+        )
+        val via = dir.connections(listOf(dir.airport("OPO")!!), listOf(dir.airport("JFK")!!))
+        assertTrue(via.any { it.via.iata == "LIS" && it.same.any { a -> a.icao == "TAP" } })
+        assertTrue(via.none { it.via.iata == "OPO" || it.via.iata == "JFK" })
+        assertEquals("TAP", dir.airlineByIata("TP")!!.icao)
+    }
+
+    @Test
+    fun `faa closures are not partial restrictions`() {
+        val s = Weather.parseFaa(res("faa.xml"), dir).associateBy { it.airport.iata }
+        assertEquals(setOf("MCO", "JFK", "MSP"), s.keys)
+        assertEquals("Departures halted", s["MCO"]!!.title)
+        assertTrue("Average delay" to "1 h 33 min" in s["JFK"]!!.lines)
+        assertEquals("Reason" to "wind", s["JFK"]!!.lines[0])
+        val full =
+            "<X><Airport><ARPT>LAX</ARPT><Reason>!LAX 05/277 LAX AD AP CLSD 2612241500-2612251700</Reason><Reopen>Dec 25</Reopen></Airport></X>"
+        assertEquals("Closure", Weather.parseFaa(full, dir).single().title)
+    }
+
+    @Test
+    fun `real metar and sigmet`() {
+        val m =
+            Json.parseToJsonElement(res("metar.json")).list.map(Weather::metar).associateBy {
+                it.icao
+            }
+        assertEquals("IFR", m["EBBR"]!!.category)
+        assertEquals("drizzle, moderate wind", Weather.describe(m["EBBR"]!!))
+        assertEquals(700, m["EBBR"]!!.ceilingFt)
+        val raw = Json.parseToJsonElement(res("isigmet.json")).list
+        val s = raw.mapNotNull(Weather::sigmet)
+        assertTrue("${s.size} of ${raw.size}", s.isNotEmpty() && s.all { it.ring.size >= 3 })
+    }
+
+    @Test
+    fun `live positions`() {
+        val a =
+            Json.parseToJsonElement(res("readsb.json"))["ac"].list.mapNotNull(Live::readsb).first()
+        assertEquals("BAW247", a.callsign)
+        assertEquals("A35K", a.type)
+        assertEquals(35000, a.altFt)
+        assertFalse(a.onGround)
+        val o =
+            Json.parseToJsonElement(res("opensky.json"))["states"].list.mapNotNull(Live::openSky)
+        assertTrue(o.size > 10)
+        assertTrue(o.filter { !it.onGround }.all { (it.altFt ?: 0) in -1500..60000 })
+    }
+
+    @Test
+    fun `aerodatabox follows its specification`() {
+        val j =
+            Json.parseToJsonElement(
+                """{"number":"BA 430","status":"Delayed","callSign":"BAW430","airline":{"name":"British Airways","iata":"BA","icao":"BAW"},"aircraft":{"reg":"G-ABCD","model":"Airbus A320 NEO"},
+            "departure":{"airport":{"iata":"LHR","icao":"EGLL"},"scheduledTime":{"utc":"2027-03-10 09:40Z","local":"2027-03-10 09:40+00:00"},"revisedTime":{"utc":"2027-03-10 10:05Z"},"terminal":"Main","gate":"12"},
+            "arrival":{"airport":{"icao":"EHAM"},"scheduledTime":{"utc":"2027-03-10 12:00Z"}}}"""
+            )
+        val f = Schedules.flight(j, dir)
+        assertEquals(25, f.dep.delayMin)
+        assertEquals("12", f.dep.gate)
+        assertEquals("AMS", f.arr.airport!!.iata)
+        val s = SavedFlight("1", "BA 430", from = "EGLL", to = "EHAM", date = "2027-03-10").merge(f)
+        assertEquals("A20N", s.aircraftType)
+        assertEquals(25, s.delayMin)
+        assertFalse(s.isPast(Instant.parse("2027-03-10T13:50:00Z")))
+        assertTrue(s.isPast(Instant.parse("2027-03-10T15:50:00Z")))
+    }
+
+    @Test
+    fun `ticket times respect time zones and midnight`() {
+        val t = { x: String -> java.time.LocalTime.parse(x) }
+        val f = SavedFlight("1", "BA 430", from = "EGLL", to = "EHAM", date = "2027-03-10")
+        val a = dir.airport("LHR")!!
+        val b = dir.airport("AMS")!!
+        val r = AppModel.ticketTimes(f, a, b, t("09:40"), t("13:00"))
+        assertEquals(140, AppModel.minutes(r))
+        val night = AppModel.ticketTimes(f, a, b, t("23:30"), t("02:50"))
+        assertEquals(140, AppModel.minutes(night))
+        val late = AppModel.ticketTimes(r, a, b, t("22:00"), null)
+        assertEquals("2027-03-11T12:00:00Z", Instant.ofEpochSecond(late.arrUtc!!).toString())
+        assertNull(AppModel.ticketTimes(f, a, b, t("09:40"), null).arrUtc)
+    }
+
+    @Test
+    fun `weighted punctuality`() {
+        val r =
+            Json.parseToJsonElement(
+                    """[{"numConsideredFlights":30,"medianDelay":"00:10:00","numFlightsDelayedBrackets":[{"delayedFrom":"-00:15:00","num":20},{"delayedFrom":"00:15:00","num":10}]},
+            {"numConsideredFlights":10,"medianDelay":"-00:10:00","numFlightsDelayedBrackets":[{"num":10}]},{"numConsideredFlights":0,"medianDelay":"05:00:00"}]"""
+                )
+                .list
+        val p = Schedules.punctuality(r)!!
+        assertEquals(5, p.medianMin)
+        assertEquals(40, p.flights)
+        assertEquals(75, p.onTimePct)
+        assertEquals(25, p.latePct)
+        assertEquals(1500, Schedules.minutes("1.01:00:00"))
+        assertNull(Schedules.punctuality(emptyList()))
+    }
+
+    @Test
+    fun `duffel offers`() {
+        val carrier = """{"name":"British Airways","iata_code":"BA","icao_code":"BAW"}"""
+        val o =
+            """{"id":"X","total_amount":"%s","total_currency":"EUR","live_mode":false,"owner":$carrier,"slices":[{"duration":"PT2H20M","segments":[{"origin":{"iata_code":"LHR"},"destination":{"iata_code":"AMS"},"departing_at":"2027-03-10T09:40:00","arriving_at":"2027-03-10T13:00:00","marketing_carrier":$carrier,"operating_carrier":{"name":"KLM"},"marketing_carrier_flight_number":"430"}]}]}"""
+        val f =
+            Fares.parse(
+                Json.parseToJsonElement(
+                    """{"data":{"offers":[${o.format("120.50")},${o.format("89.90")}]}}"""
+                ),
+                dir,
+            )
+        assertEquals(89.9, f[0].amount, 0.001)
+        assertFalse(f[0].live)
+        assertEquals(140, f[0].slices[0].minutes)
+        assertEquals("KLM", f[0].slices[0].segments[0].operatedBy)
+    }
+}

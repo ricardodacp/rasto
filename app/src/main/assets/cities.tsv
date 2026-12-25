@@ -1,0 +1,113 @@
+# Cities whose airports are registered under another town, or whose name differs by language.
+# airport codes, main one first <TAB> English name <TAB> Portuguese name
+LHR LGW STN LTN LCY SEN	London	Londres
+CDG ORY BVA	Paris	Paris
+JFK EWR LGA	New York	Nova Iorque
+MXP LIN BGY	Milan	Milão
+FCO CIA	Rome	Roma
+HND NRT	Tokyo	Tóquio
+BRU CRL	Brussels	Bruxelas
+BCN GRO REU	Barcelona	Barcelona
+BER	Berlin	Berlim
+FRA HHN	Frankfurt	Frankfurt
+ARN BMA NYO	Stockholm	Estocolmo
+OSL TRF	Oslo	Oslo
+SVO DME VKO	Moscow	Moscovo
+IST SAW	Istanbul	Istambul
+GRU CGH VCP	São Paulo	São Paulo
+GIG SDU	Rio de Janeiro	Rio de Janeiro
+EZE AEP	Buenos Aires	Buenos Aires
+IAD DCA BWI	Washington	Washington
+ORD MDW	Chicago	Chicago
+LAX BUR SNA ONT LGB	Los Angeles	Los Angeles
+SFO OAK SJC	San Francisco	São Francisco
+MIA FLL PBI	Miami	Miami
+YYZ YTZ YHM	Toronto	Toronto
+ICN GMP	Seoul	Seul
+PVG SHA	Shanghai	Xangai
+PEK PKX	Beijing	Pequim
+DXB DWC	Dubai	Dubai
+BKK DMK	Bangkok	Banguecoque
+VIE	Vienna	Viena
+LIS	Lisbon	Lisboa
+GVA	Geneva	Genebra
+MUC	Munich	Munique
+CPH	Copenhagen	Copenhaga
+ATH	Athens	Atenas
+WAW WMI	Warsaw	Varsóvia
+VCE TSF	Venice	Veneza
+SVQ	Seville	Sevilha
+CGN DUS	Cologne	Colónia
+PRG	Prague	Praga
+ZRH	Zurich	Zurique
+DUB	Dublin	Dublim
+EDI	Edinburgh	Edimburgo
+NAP	Naples	Nápoles
+TRN	Turin	Turim
+NCE	Nice	Nice
+AMS	Amsterdam	Amesterdão
+OTP	Bucharest	Bucareste
+LUX	Luxembourg	Luxemburgo
+HAM	Hamburg	Hamburgo
+MRS	Marseille	Marselha
+BSL	Basel	Basileia
+BOD	Bordeaux	Bordéus
+SXB	Strasbourg	Estrasburgo
+BUD	Budapest	Budapeste
+HEL	Helsinki	Helsínquia
+SIN	Singapore	Singapura
+YUL	Montreal	Montreal
+LED	Saint Petersburg	São Petersburgo
+PMI	Palma de Mallorca	Palma de Maiorca
+STR	Stuttgart	Estugarda
+HAJ	Hanover	Hanôver
+NUE	Nuremberg	Nuremberga
+GOT	Gothenburg	Gotemburgo
+SOF	Sofia	Sófia
+BEG	Belgrade	Belgrado
+KRK	Kraków	Cracóvia
+SKG	Thessaloniki	Salónica
+CFU	Corfu	Corfu
+RHO	Rhodes	Rodes
+HER	Heraklion	Heraclião
+CHQ	Chania	Chania
+ANR	Antwerp	Antuérpia
+BGY	Bergamo	Bérgamo
+GOA	Genoa	Génova
+FLR	Florence	Florença
+BLQ	Bologna	Bolonha
+VLC	Valencia	Valência
+LPA	Gran Canaria	Gran Canária
+ACE	Lanzarote	Lanzarote
+FUE	Fuerteventura	Fuerteventura
+KEF	Reykjavik	Reiquiavique
+LJU	Ljubljana	Liubliana
+TLL	Tallinn	Taline
+VNO	Vilnius	Vílnius
+KBP	Kyiv	Kiev
+MLA	Malta	Malta
+ADB	Izmir	Esmirna
+ALG	Algiers	Argel
+TUN	Tunis	Tunes
+RAK	Marrakesh	Marraquexe
+TLV	Tel Aviv	Telavive
+AMM	Amman	Amã
+RUH	Riyadh	Riade
+JED	Jeddah	Jidá
+MCT	Muscat	Mascate
+KWI	Kuwait City	Cidade do Kuwait
+EVN	Yerevan	Erevan
+GYD	Baku	Bacu
+DEL	New Delhi	Nova Deli
+BOM	Mumbai	Bombaim
+HAN	Hanoi	Hanói
+SGN	Ho Chi Minh City	Cidade de Ho Chi Minh
+TPE	Taipei	Taipé
+KIX	Osaka	Osaca
+MEX	Mexico City	Cidade do México
+PTY	Panama City	Cidade do Panamá
+BOG	Bogotá	Bogotá
+PHL	Philadelphia	Filadélfia
+JNB	Johannesburg	Joanesburgo
+CPT	Cape Town	Cidade do Cabo
+ADD	Addis Ababa	Adis Abeba

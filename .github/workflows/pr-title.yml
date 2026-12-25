@@ -1,0 +1,32 @@
+name: PR conventions
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: PR title
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Title follows Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: [^ ].{0,99}$'
+          if ! printf '%s' "$TITLE" | grep -Eq "$re"; then
+            echo "::error::PR title must follow Conventional Commits, e.g. 'feat(api): add pagination'. Got: $TITLE"
+            exit 1
+          fi
+      - name: Branch name follows convention
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          re='^((feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|hotfix)/[a-z0-9._-]+|release-please--.+|dependabot/.+)$'
+          if ! printf '%s' "$BRANCH" | grep -Eq "$re"; then
+            echo "::error::Branch must be named <type>/<short-description>, e.g. feat/user-login. Got: $BRANCH"
+            exit 1
+          fi

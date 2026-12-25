@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work as expected.
+title: "fix: "
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: flight
+    attributes:
+      label: Flight, aircraft or airport
+      description: The number and date, callsign or airport code where it happens, if any. Leave out booking codes.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Android Settings › Apps › Rasto shows it at the bottom.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant output. Remove API keys, booking codes and personal data first.
+      render: shell

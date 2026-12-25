@@ -1,0 +1,64 @@
+# Architecture
+
+Rasto is a single-module Android app (`app/`) written in Kotlin with Jetpack Compose and MapLibre. It has no server: the phone talks to each data source directly ([ADR 0003](adr/0003-open-data-and-the-users-own-keys.md)). The code lives under `pt.rasto.app` in three packages that depend only downwards:
+
+```text
+ui/      screens, map and AppModel       ──▶ data/, domain/
+data/    one client per source, storage  ──▶ domain/
+domain/  pure calculations, no Android
+```
+
+## Main pieces
+
+| File | Role |
+| --- | --- |
+| `App.kt` | `RastoApp` and `Core`: the clients and the store shared by the interface and the background checks |
+| `MainActivity.kt` | The only activity. Receives `rasto://flight` links |
+| `Watch.kt` | The WorkManager job that checks upcoming flights and notifies about changes |
+| `Strings.kt` | The words in `res/values*` for code without a `Context`, and the locale that dates and numbers follow |
+| `domain/Geo.kt` | Great circles, distances and the night side of the Earth |
+| `domain/Turbulence.kt` | The turbulence estimate ([ADR 0004](adr/0004-estimate-turbulence-from-the-forecast-wind.md)) |
+| `domain/Cabin.kt`, `domain/FlightNumber.kt` | Typical cabins by aircraft type; reading flight numbers as people write them |
+| `data/Http.kt` | The HTTP client with its cache, JSON helpers and `friendly`, which turns a failure into a sentence |
+| `data/Live.kt` | Live positions, trails, callsign routes and aircraft details |
+| `data/Schedules.kt` | AeroDataBox (times, boards, punctuality) and Duffel (fares), with the user's keys |
+| `data/Weather.kt` | Observed weather, turbulence warnings, wind along a route, FAA notices and rain |
+| `data/Directory.kt` | The bundled airports, cities, airlines and routes, and the search over them |
+| `data/Store.kt` | Saved flights and settings, key encryption and the share link |
+| `ui/AppModel.kt` | The state of every screen: navigation stack, live traffic, searches and flight extras |
+| `ui/Shell.kt` | The frame: map behind, sliding sheet and navigation bar; decides what the map draws on each page |
+| `ui/MapLayer.kt` | The MapLibre map: base style in Rasto's colours, layers, and movement between updates |
+| `ui/Trips.kt`, `Flight.kt`, `Search.kt`, `Explore.kt` | The screens |
+| `ui/Theme.kt`, `ui/Format.kt` | Colours, type, icons and shared components; how dates, durations and states read |
+
+## Loading data
+
+Every request goes through `AppModel.load`, which moves a `Load` value from `Busy` to `Ok` or `Fail`. `LoadView` draws those states in the same way on every screen, so a source that is down shows a sentence and never an empty panel.
+
+Live traffic is polled only while the app is visible. Close up it asks adsb.lol, then adsb.fi if that fails; larger areas come from OpenSky, whose answer is reused for 90 seconds because anonymous access has a daily limit. Between answers `MapLayer` moves each aircraft along its heading at its speed.
+
+## Where data lives
+
+| Store | Content |
+| --- | --- |
+| `rasto.json`, in the app's private files | Saved flights, notes, settings and the encrypted keys |
+| Android Keystore | The AES key that encrypts the service keys |
+| HTTP cache | Recent answers of the data sources |
+| `assets/` | Airports, cities, airlines and routes, updated with each release |
+
+Nothing is copied by Android's backup: the encrypted keys could not be read on another phone.
+
+## The bundled data
+
+`tools/build_data.py` writes `airports.tsv`, `airlines.tsv` and `routes.bin` from open databases. `cities.tsv` is written by hand: it groups the airports of a city, corrects the city of airports registered under a smaller town, and gives each name in English and Portuguese. Search accepts names in both languages, whatever the language of the app.
+
+## Tests
+
+JVM unit tests in `app/src/test`, with Robolectric where Android is needed:
+
+- `DomainTest` covers the calculations; `DataTest` parses real and sample answers in `src/test/resources` and searches the bundled data.
+- `ScreensTest` draws the main screens in English, and one in Portuguese, and saves them in `app/build/screens`.
+- `TranslationsTest` checks that every language has every string with the same format arguments.
+- `LiveServicesTest` calls the real services and only runs with `RASTO_LIVE=1`.
+
+The map, live movement and notifications are checked by hand on a device or an emulator.

@@ -1,0 +1,443 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Rasto</string>
+    <!-- The language of this file; dates and numbers follow it. -->
+    <string name="language_tag">en</string>
+
+    <!-- Shared -->
+    <string name="data_sources">Data sources</string>
+    <string name="open_data_sources">Open data sources</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="pick">Choose</string>
+    <string name="add_key">Add key</string>
+    <string name="save_to_trips">Save to Trips</string>
+    <string name="save">Save</string>
+    <string name="search">Search</string>
+    <string name="airline">Airline</string>
+    <string name="aircraft">Aircraft</string>
+    <string name="callsign">Callsign</string>
+    <string name="registration">Registration</string>
+    <string name="departures">Departures</string>
+    <string name="arrivals">Arrivals</string>
+    <string name="no_data">No data</string>
+    <string name="not_assigned">not assigned</string>
+    <string name="gate">Gate %1$s</string>
+    <string name="gate_inline">gate %1$s</string>
+    <string name="needs_aerodatabox_key">This needs an AeroDataBox key.</string>
+    <string name="needs_key">This needs a %1$s key.</string>
+
+    <!-- Navigation and map -->
+    <string name="tab_trips">Trips</string>
+    <string name="tab_friends">Friends</string>
+    <string name="tab_explore">Explore</string>
+    <string name="tab_logbook">Logbook</string>
+    <string name="search_trip">Search for a trip</string>
+    <string name="map_offline">The map cannot be reached. Trying again.</string>
+    <string name="radar_filters">Radar filters</string>
+    <string name="rain_radar">Rain radar</string>
+    <string name="turbulence_warnings">Turbulence warnings</string>
+    <string name="show_night">Show night</string>
+    <string name="no_turbulence_warnings">No active turbulence warnings.</string>
+
+    <!-- Failures -->
+    <string name="error_access">%1$s refused access. Check the key in Data sources.</string>
+    <string name="error_no_data">%1$s has no data for this request.</string>
+    <string name="error_limit">The %1$s request limit was reached. Try again later.</string>
+    <string name="error_server">%1$s is having problems (%2$s).</string>
+    <string name="error_code">%1$s answered with error %2$s.</string>
+    <string name="error_offline">No connection to %1$s.</string>
+    <string name="error_unexpected">Unexpected answer from %1$s.</string>
+
+    <!-- Trips -->
+    <string name="preparing">Preparing airports and routes</string>
+    <string name="trips_empty_title">You have no flights yet</string>
+    <string name="trips_empty_body">Search by city and date, or add a flight you already booked.</string>
+    <string name="add_by_number">Add by number</string>
+    <string name="flight_number_hint">Flight, like BA 430</string>
+    <string name="flight_date">Flight date</string>
+    <string name="finding_flight">Finding the flight</string>
+    <string name="add_flight">Add flight</string>
+    <string name="flight_saved">%1$s saved to Trips.</string>
+    <string name="invalid_flight_number">Invalid flight number. Example: BA 430</string>
+    <string name="route_not_found">Could not find the route of %1$s.</string>
+
+    <!-- Friends -->
+    <string name="friend">Friend</string>
+    <string name="friends_empty">Follow the flights of people you know</string>
+    <string name="follow_another">Follow another flight</string>
+    <string name="follow_help">Ask for the share code of a flight in Rasto and paste it here. There are no accounts and no server: the whole flight travels inside the code.</string>
+    <string name="share_code_hint">Message or rasto:// code</string>
+    <string name="follow_flight">Follow flight</string>
+    <string name="your_name">Your name on shared flights</string>
+    <string name="optional">Optional</string>
+    <string name="share_help">To share, open one of your flights and tap Share. Booking code, seat and notes are never sent.</string>
+    <string name="share_code_missing">That text has no Rasto flight code.</string>
+    <string name="already_following">You already follow that flight.</string>
+    <string name="now_following">Following %2$s\'s %1$s.</string>
+
+    <!-- Logbook -->
+    <string name="logbook_empty_title">Your logbook starts with your first flight</string>
+    <string name="logbook_empty_body">Flights move here after landing. You can also add past flights in Trips by choosing their date.</string>
+    <string name="so_far">So far</string>
+    <string name="flights">Flights</string>
+    <string name="time_in_air">In the air</string>
+    <string name="airports">Airports</string>
+    <string name="countries">Countries</string>
+    <string name="air_time_estimated">Time in the air includes estimates for flights without a schedule.</string>
+    <string name="most_frequent">Most frequent</string>
+    <string name="route">Route</string>
+
+    <!-- Flight -->
+    <string name="share_flight">Share flight</string>
+    <string name="booking">Booking</string>
+    <string name="seat">Seat</string>
+    <string name="official_status">Official status</string>
+    <string name="checked_at">Checked at %1$s on %2$s.</string>
+    <string name="not_checked">Not checked yet.</string>
+    <string name="asking_status">Asking for the flight status</string>
+    <string name="refresh_now">Update now</string>
+    <string name="status_needs_key">With a free AeroDataBox key you also see times, gate, terminal, aircraft and delays of this flight.</string>
+    <string name="notes">Notes</string>
+    <string name="notes_hint">Write anything you want to remember</string>
+    <string name="delete_flight">Delete flight</string>
+    <string name="stop_following">Stop following</string>
+    <string name="keep">Keep</string>
+    <string name="delete_warning">The flight and its notes leave this phone. They cannot be recovered.</string>
+    <string name="scheduled_time">scheduled %1$s</string>
+    <string name="main_terminal">Main terminal</string>
+    <string name="terminal">Terminal %1$s</string>
+    <string name="belt">Belt %1$s</string>
+    <string name="weather_now">Now: %1$s°, %2$s</string>
+    <string name="ticket_details">Ticket details</string>
+    <string name="ticket_help">Fill in what you know to see turbulence and seats.</string>
+    <string name="departure_local">Departure, local time</string>
+    <string name="arrival_local">Arrival, local time</string>
+    <string name="pick_aircraft">Choose aircraft</string>
+    <string name="aircraft_pending">The aircraft type appears when the airline assigns it.</string>
+    <string name="operator">Operator</string>
+    <string name="aircraft_profile">Side view of the %1$s</string>
+    <string name="seats">Seats</string>
+    <string name="cabin_pending">The cabin layout appears when the aircraft is known.</string>
+    <string name="seat_missing">Seat %1$s does not exist in this typical layout.</string>
+    <string name="cabin_note">Typical layout of the %1$s, %2$s abreast. The airline may use another one. Exit rows are blue.</string>
+    <string name="cabin_description">Typical cabin plan, %1$s rows</string>
+    <string name="turbulence">Turbulence</string>
+    <string name="turbulence_needs_time">The forecast needs the flight time.</string>
+    <string name="flight_over">This flight is over.</string>
+    <string name="reading_wind">Reading the wind along the route</string>
+    <string name="turbulence_opens">The forecast opens 15 days before the flight, on %1$s.</string>
+    <string name="no_wind_data">No wind data for this route.</string>
+    <string name="official_turbulence_warning">Official turbulence warning active on the route: %1$s</string>
+    <string name="turbulence_note">Estimate from the forecast wind (Open-Meteo). Not operational information.</string>
+    <string name="find_aircraft">Find the aircraft</string>
+    <string name="find_aircraft_later">You can find the aircraft from the day before the flight.</string>
+    <string name="finding_signal">Looking for the aircraft signal</string>
+    <string name="aircraft_silent">The aircraft is not transmitting right now, or has not been assigned yet.</string>
+    <string name="on_ground">On the ground</string>
+    <string name="in_air_at">In the air at %1$s ft, %2$s kt</string>
+    <string name="callsign_inline">callsign %1$s</string>
+    <string name="show_on_map">Show on the map</string>
+    <string name="asking_previous_flights">Asking for the previous flights</string>
+    <string name="aircraft_flights_today">Flights of this aircraft that day</string>
+    <string name="arrival_punctuality">Arrival punctuality</string>
+    <string name="delay_history_of">Delay history of %1$s.</string>
+    <string name="see_history">See history (6 units)</string>
+    <string name="asking_history">Asking for the history</string>
+    <string name="no_history">There is not enough history for this flight yet.</string>
+    <string name="usually_late">Usually arrives late</string>
+    <string name="usually_early">Usually arrives early</string>
+    <string name="usually_on_time">Usually arrives on time</string>
+    <string name="on_time">on time</string>
+    <string name="flight_times">Flight times</string>
+    <string name="times_pending">The times appear when the schedule is known.</string>
+    <string name="scheduled">Scheduled</string>
+    <string name="actual">Actual</string>
+    <string name="gate_departure">Gate departure</string>
+    <string name="takeoff">Takeoff</string>
+    <string name="landing">Landing</string>
+    <string name="gate_arrival">Gate arrival</string>
+    <string name="local_times_note">Local times of each airport.</string>
+
+    <!-- Flight status -->
+    <string name="status_expected">On time</string>
+    <string name="status_en_route">In flight</string>
+    <string name="status_check_in">Check-in open</string>
+    <string name="status_boarding">Boarding</string>
+    <string name="status_gate_closed">Gate closed</string>
+    <string name="status_departed">Departed</string>
+    <string name="status_delayed">Delayed</string>
+    <string name="status_approaching">Approaching</string>
+    <string name="status_arrived">Arrived</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="status_diverted">Diverted</string>
+    <string name="status_maybe_cancelled">Maybe cancelled</string>
+    <string name="status_scheduled">Scheduled</string>
+
+    <!-- Notifications -->
+    <string name="channel_flight_changes">Flight changes</string>
+    <string name="flight_cancelled">Flight cancelled</string>
+    <string name="minutes_late">%1$s min late</string>
+    <string name="back_on_schedule">Back on schedule</string>
+    <string name="new_terminal">New terminal: %1$s</string>
+
+    <!-- Search -->
+    <string name="search_by">By city or airport</string>
+    <string name="from_question">Where from?</string>
+    <string name="to_question">Where to?</string>
+    <string name="search_from">From</string>
+    <string name="search_to">To</string>
+    <string name="swap_places">Swap departure and destination</string>
+    <string name="outbound">Outbound</string>
+    <string name="inbound">Return</string>
+    <string name="one_way">One way</string>
+    <string name="direct_only">Direct only</string>
+    <string name="cabin_economy">Economy</string>
+    <string name="cabin_premium">Premium</string>
+    <string name="cabin_business">Business</string>
+    <string name="cabin_first">First</string>
+    <string name="prices">Prices</string>
+    <string name="prices_subtitle">Seats on sale now</string>
+    <string name="prices_need_key">To see prices inside the app, add a Duffel key.</string>
+    <string name="open_google_flights">Open Google Flights</string>
+    <string name="no_seats">No seats on sale on these dates.</string>
+    <string name="test_prices">Test prices</string>
+    <string name="test_prices_note">Your Duffel key is a test key. These flights and amounts are not real.</string>
+    <string name="asking_prices">Asking the airlines for prices</string>
+    <string name="direct_on_date">Direct flights on the date</string>
+    <string name="boards_help">Reads the departure boards of the chosen day.</string>
+    <string name="see_times">See times (%1$s units)</string>
+    <string name="times_need_key">The times of the day need a free AeroDataBox key.</string>
+    <string name="reading_boards">Reading the departure boards</string>
+    <string name="no_direct_published">No direct flights published for this date.</string>
+    <string name="who_flies">Who flies this route</string>
+    <string name="who_flies_subtitle">Open route database, without dates</string>
+    <string name="no_known_direct">No known direct flights between these airports.</string>
+    <string name="finding_routes">Finding routes</string>
+    <string name="one_stop">With one stop</string>
+    <string name="one_stop_subtitle">Plausible connections; check the times</string>
+    <string name="km_total">%1$s km in total</string>
+    <string name="same_airline">Same airline on both flights: %1$s</string>
+    <string name="change_airline">Change of airline: %1$s, then %2$s</string>
+    <string name="pick_city">Choose a city</string>
+    <string name="place_hint">City, airport or code</string>
+    <string name="place_not_found">No airport matches \"%1$s\".</string>
+    <string name="airport_count">%1$s airports</string>
+    <string name="all_airports">All airports · %1$s</string>
+    <string name="operated_by">, operated by %1$s</string>
+    <string name="route_duration">%1$s–%2$s, about %3$s</string>
+    <string name="direct">direct</string>
+    <string name="route_database">the route database</string>
+
+    <!-- Explore -->
+    <string name="which_airport">Which airport?</string>
+    <string name="find_in_air">Find in the air</string>
+    <string name="find_hint">Flight, callsign or registration</string>
+    <string name="find">Find</string>
+    <string name="see_airport">See airport</string>
+    <string name="nothing_in_air">No aircraft in the air matches \"%1$s\".</string>
+    <string name="emergency_codes">Emergency codes in the air</string>
+    <string name="emergency_note">A code can be set by mistake or during training.</string>
+    <string name="airports_now">Airports now</string>
+    <string name="airports_now_subtitle">FAA in the United States, observed weather in the rest of the world</string>
+    <string name="refresh">Refresh</string>
+    <string name="reading_airports">Reading airport observations</string>
+    <string name="airlines_in_air">Airlines in the air</string>
+    <string name="airlines_in_air_subtitle">Aircraft flying right now, by callsign</string>
+    <string name="counting_aircraft">Counting aircraft</string>
+    <string name="center_aircraft">Center on the aircraft</string>
+    <string name="squawk_meaning">Code %1$s: %2$s</string>
+    <string name="distance_left">%1$s km to go, about %2$s at this speed</string>
+    <string name="finding_route">Finding the route</string>
+    <string name="unknown_route">Unknown route for this callsign.</string>
+    <string name="live">Live</string>
+    <string name="altitude">Altitude</string>
+    <string name="on_ground_inline">on the ground</string>
+    <string name="speed">Speed</string>
+    <string name="heading">Heading</string>
+    <string name="climb">Climb</string>
+    <string name="selected_altitude">Altitude selected on the autopilot: %1$s ft</string>
+    <string name="flight_profile">Flight profile</string>
+    <string name="unknown_type">Unknown type</string>
+    <string name="hex_code">24-bit code</string>
+    <string name="registered_operator">Registered operator</string>
+    <string name="photos">Photos on Planespotters</string>
+    <string name="highest_altitude">Highest point %1$s ft since the known takeoff</string>
+    <string name="airport_local_time">%1$s, %2$s local time</string>
+    <string name="faa_notice">FAA notice</string>
+    <string name="airport_weather">Airport weather</string>
+    <string name="reading_observation">Reading the observation</string>
+    <string name="no_observations">This airport does not publish observations.</string>
+    <string name="flight_board">Flight board</string>
+    <string name="load_12_hours">Load the next 12 hours (2 units)</string>
+    <string name="reading_board">Reading the board</string>
+    <string name="no_upcoming_flights">No flights in the next hours.</string>
+    <string name="flying_nearby">Flying nearby</string>
+
+    <!-- Radar filters -->
+    <string name="applies_to_map">They apply to the map</string>
+    <string name="clear">Clear</string>
+    <string name="filter_none">No aircraft matches these filters in this part of the map.</string>
+    <string name="filter_count">%1$s of %2$s aircraft match.</string>
+    <string name="airline_and_type">Airline and type</string>
+    <string name="airline_code_hint">Airline ICAO code, like TAP</string>
+    <string name="aircraft_type_hint">Aircraft type, like A32</string>
+    <string name="type_note">The type is only available with the map zoomed in.</string>
+    <string name="show_on_ground">Show aircraft on the ground</string>
+
+    <!-- Data sources -->
+    <string name="notifications_denied">Without permission there are no alerts. You can grant it in Android settings.</string>
+    <string name="sources_subtitle">What feeds Rasto</string>
+    <string name="aerodatabox_about">Times, gates, assigned aircraft and punctuality. The free plan has 400 units a month, for personal use.</string>
+    <string name="aerodatabox_key">RapidAPI key</string>
+    <string name="units_used">You used about %1$s units this month on this phone.</string>
+    <string name="duffel_about">Prices and seats on sale. A test key returns made-up flights; a live key needs a verified account and may cost money.</string>
+    <string name="duffel_key">Duffel key</string>
+    <string name="alerts">Alerts</string>
+    <string name="alerts_switch">Tell me about changes the day before and on the day of the flight</string>
+    <string name="alerts_note">Checks each flight up to 4 times, which spends 8 AeroDataBox units.</string>
+    <string name="source_positions">Positions: adsb.lol (ODbL), adsb.fi and OpenSky Network</string>
+    <string name="source_routes">Routes and aircraft: adsbdb and Virtual Radar Server (CC0)</string>
+    <string name="source_airports">Airports: OurAirports; time zones: mwgg/Airports (MIT)</string>
+    <string name="source_weather">Weather: NOAA Aviation Weather Center and Open-Meteo (CC BY 4.0)</string>
+    <string name="source_us_delays">Delays in the US: FAA NAS Status</string>
+    <string name="source_rain">Rain: RainViewer</string>
+    <string name="source_map">Map: OpenFreeMap, © OpenMapTiles, data © OpenStreetMap</string>
+    <string name="keys_note">Keys are encrypted on this phone and only sent to their own service. Rasto is not meant for air navigation.</string>
+    <string name="key_active">Active</string>
+    <string name="key_missing">No key</string>
+    <string name="remove_key">Remove key</string>
+    <string name="save_key">Save key</string>
+    <string name="key_saved">%1$s key saved.</string>
+    <string name="get_key">Get a key</string>
+
+    <!-- Emergencies -->
+    <string name="squawk_general">General emergency</string>
+    <string name="squawk_radio">Radio failure</string>
+    <string name="squawk_hijack">Unlawful interference</string>
+
+    <!-- Weather -->
+    <string name="wx_thunderstorm">thunderstorm</string>
+    <string name="wx_freezing">freezing precipitation</string>
+    <string name="wx_snow">snow</string>
+    <string name="wx_fog">fog</string>
+    <string name="wx_rain">rain</string>
+    <string name="wx_drizzle">drizzle</string>
+    <string name="wx_mist">mist</string>
+    <string name="wx_haze">haze</string>
+    <string name="sky_very_low">very low clouds</string>
+    <string name="sky_overcast">mostly cloudy</string>
+    <string name="sky_clear">mostly clear</string>
+    <string name="wind_gusty">strong gusts</string>
+    <string name="wind_strong">strong wind</string>
+    <string name="wind_moderate">moderate wind</string>
+    <string name="wind_light">light wind</string>
+    <string name="no_observation">No observation</string>
+    <string name="weather_bad">Bad weather</string>
+    <string name="weather_fair">Weather may cause delays</string>
+    <string name="weather_good">Good weather</string>
+    <string name="wind">Wind</string>
+    <string name="visibility">Visibility</string>
+    <string name="cloud_ceiling">Cloud ceiling</string>
+    <string name="visibility_10_km">10 km or more</string>
+    <string name="no_data_inline">no data</string>
+
+    <!-- FAA notices -->
+    <string name="reason">Reason</string>
+    <string name="reason_unknown">no reason given</string>
+    <string name="faa_ground_stop">Departures halted</string>
+    <string name="until">Until</string>
+    <string name="faa_ground_delay">Delays at origin</string>
+    <string name="average_delay">Average delay</string>
+    <string name="longest_delay">Longest delay</string>
+    <string name="faa_departure_delay">Departure delays</string>
+    <string name="faa_arrival_delay">Arrival delays</string>
+    <string name="faa_closure">Closure</string>
+    <string name="reopens">Reopens</string>
+
+    <!-- Built from several values -->
+    <string name="flight_subtitle_friend">%1$s, %2$s, %3$s\'s flight</string>
+    <string name="about_duration">about %1$s</string>
+    <string name="seat_position">%1$s: %2$s, row %3$s of %4$s</string>
+    <string name="seat_exit_row">%1$s, emergency exit</string>
+    <string name="seat_window">window</string>
+    <string name="seat_aisle">aisle</string>
+    <string name="seat_middle">middle</string>
+    <string name="turbulence_strip">Intensity along the route: %1$s</string>
+    <string name="median_early">%1$s early</string>
+    <string name="median_late">%1$s late</string>
+    <string name="altitude_range">Altitude: %1$s to %2$s ft</string>
+    <string name="or_more">%1$s or more</string>
+    <string name="gusts">gusts %1$s</string>
+    <string name="gusts_short">gust %1$s</string>
+    <string name="earth_laps">%1$s times around the Earth</string>
+    <string name="via">via %1$s</string>
+    <string name="sources_keyless">No key needed</string>
+    <string name="sort_price">Price</string>
+    <string name="sort_duration">Duration</string>
+    <string name="sort_departure">Departure time</string>
+
+    <!-- Countdown -->
+    <string name="flight_on">Flight on %1$s</string>
+    <string name="today">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="departs_in">Departs in %1$s</string>
+    <string name="arrives_in">Arrives in %1$s</string>
+    <string name="landed_ago">Landed %1$s ago</string>
+    <string name="departed">Departed</string>
+    <string name="time_unconfirmed">Time to be confirmed</string>
+    <string name="on_schedule">Scheduled</string>
+    <string name="delayed_by">Delayed by %1$s</string>
+
+    <!-- Turbulence levels -->
+    <string name="bump_smooth">Smooth</string>
+    <string name="bump_light">Light</string>
+    <string name="bump_moderate">Moderate</string>
+    <string name="bump_strong">Severe</string>
+    <string name="outlook_smooth">Smooth flight from start to finish</string>
+    <string name="outlook_light">Light bumps %1$s</string>
+    <string name="outlook_moderate">Moderate turbulence is possible; bumps %1$s</string>
+    <string name="outlook_strong">Conditions for severe turbulence; bumps %1$s</string>
+    <string name="extent_most">for much of the flight</string>
+    <string name="extent_parts">on some stretches</string>
+    <string name="extent_brief">for a short time</string>
+
+    <!-- FAA reasons -->
+    <string name="faa_thunderstorms">thunderstorms</string>
+    <string name="faa_wind">wind</string>
+    <string name="faa_low_ceilings">low clouds</string>
+    <string name="faa_low_visibility">low visibility</string>
+    <string name="faa_volume">too much traffic</string>
+    <string name="faa_snow_ice">snow and ice</string>
+    <string name="faa_runway_works">runway works</string>
+    <string name="faa_equipment">equipment outage</string>
+    <string name="faa_staffing">staff shortage</string>
+    <string name="faa_disabled_aircraft">disabled aircraft on the runway</string>
+    <string name="faa_weather">weather</string>
+    <string name="faa_traffic_management">traffic management</string>
+    <string name="faa_airport_closed">airport closed</string>
+    <plurals name="adults">
+        <item quantity="one">%1$s adult</item>
+        <item quantity="other">%1$s adults</item>
+    </plurals>
+    <plurals name="airlines">
+        <item quantity="one">%1$s airline</item>
+        <item quantity="other">%1$s airlines</item>
+    </plurals>
+    <plurals name="aircraft_received">
+        <item quantity="one">%1$s aircraft received from %2$s</item>
+        <item quantity="other">%1$s aircraft received from %2$s</item>
+    </plurals>
+    <plurals name="known_destinations">
+        <item quantity="one">%1$s known direct destination</item>
+        <item quantity="other">%1$s known direct destinations</item>
+    </plurals>
+    <plurals name="median_over_flights">
+        <item quantity="one">Median: %1$s, over %2$s flight</item>
+        <item quantity="other">Median: %1$s, over %2$s flights</item>
+    </plurals>
+    <plurals name="days_left">
+        <item quantity="one">%1$s day to go</item>
+        <item quantity="other">%1$s days to go</item>
+    </plurals>
+</resources>
