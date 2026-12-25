@@ -4,9 +4,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import pt.rasto.app.R
 import pt.rasto.app.Strings
+import pt.rasto.app.domain.FlightNumber
 import pt.rasto.app.domain.LatLon
 
 data class Airport(
@@ -81,6 +83,8 @@ data class AircraftInfo(
     val hex: String?,
     val owner: String?,
     val photo: String?,
+    /** ICAO code of the airline that flies it. */
+    val operator: String? = null,
 )
 
 data class Movement(
@@ -145,7 +149,7 @@ data class SavedFlight(
     val booking: String = "",
     val seat: String = "",
     val notes: String = "",
-    val friend: String? = null,
+    @SerialName("friend") internal val legacyOwner: String? = null,
     val price: String? = null,
     val checkedAt: Long? = null,
 ) {
@@ -188,6 +192,16 @@ data class SavedFlight(
             callsign = f.callsign ?: callsign,
             checkedAt = Instant.now().epochSecond,
         )
+}
+
+/** The saved flight with this number on this day and, if given, from this airport. */
+fun List<SavedFlight>.same(number: String, date: LocalDate, from: String? = null): SavedFlight? {
+    fun plain(s: String) = FlightNumber.parse(s)?.compact ?: s
+    return firstOrNull {
+        plain(it.number) == plain(number) &&
+            it.localDate == date &&
+            (from == null || it.from == from)
+    }
 }
 
 data class KnownRoute(

@@ -7,6 +7,8 @@
     <string name="open_data_sources">Abrir Fontes de dados</string>
     <string name="close">Fechar</string>
     <string name="cancel">Cancelar</string>
+    <string name="undo">Anular</string>
+    <string name="open">Abrir</string>
     <string name="pick">Escolher</string>
     <string name="add_key">Adicionar chave</string>
     <string name="save_to_trips">Guardar em Viagens</string>
@@ -24,17 +26,23 @@
     <string name="gate_inline">porta %1$s</string>
     <string name="needs_aerodatabox_key">Precisa de uma chave do AeroDataBox.</string>
     <string name="needs_key">Precisa de uma chave de %1$s.</string>
+    <string name="more_with_key">Mais com uma chave</string>
 
     <!-- Navigation and map -->
+    <string name="hide_panel">Ocultar painel</string>
+    <string name="show_panel">Mostrar painel</string>
     <string name="tab_trips">Viagens</string>
-    <string name="tab_friends">Amigos</string>
     <string name="tab_explore">Explorar</string>
     <string name="tab_logbook">Diário</string>
     <string name="search_trip">Procurar viagem</string>
     <string name="map_offline">Sem ligação ao mapa. A tentar de novo.</string>
+    <string name="no_live_aircraft">Sem aviões em direto</string>
+    <string name="positions_from">Posições de há %1$s</string>
+    <string name="zoom_in_live">Aproximar para ver aviões</string>
     <string name="radar_filters">Filtros do radar</string>
     <string name="rain_radar">Radar de chuva</string>
     <string name="turbulence_warnings">Avisos de turbulência</string>
+    <string name="altitude_key">Os indicativos e os rastos no mapa têm a cor da altitude, em pés:</string>
     <string name="show_night">Mostrar noite</string>
     <string name="no_turbulence_warnings">Sem avisos de turbulência ativos.</string>
 
@@ -57,22 +65,9 @@
     <string name="finding_flight">A procurar o voo</string>
     <string name="add_flight">Acrescentar voo</string>
     <string name="flight_saved">%1$s guardado em Viagens.</string>
+    <string name="already_saved">%1$s em %2$s já está guardado.</string>
     <string name="invalid_flight_number">Número de voo inválido. Exemplo: BA 430</string>
     <string name="route_not_found">Não encontrei a rota do %1$s.</string>
-
-    <!-- Friends -->
-    <string name="friend">Amigo</string>
-    <string name="friends_empty">Segue os voos de quem conheces</string>
-    <string name="follow_another">Seguir outro voo</string>
-    <string name="follow_help">Pede o código de partilha de um voo no Rasto e cola-o aqui. Não há contas nem servidor: o voo vai todo dentro do código.</string>
-    <string name="share_code_hint">Mensagem ou código rasto://</string>
-    <string name="follow_flight">Seguir voo</string>
-    <string name="your_name">O teu nome nas partilhas</string>
-    <string name="optional">Opcional</string>
-    <string name="share_help">Para partilhar, abre um voo teu e toca em Partilhar. A reserva, o lugar e as notas nunca são enviados.</string>
-    <string name="share_code_missing">Esse texto não tem um código de voo do Rasto.</string>
-    <string name="already_following">Já segues esse voo.</string>
-    <string name="now_following">A seguir %1$s de %2$s.</string>
 
     <!-- Logbook -->
     <string name="logbook_empty_title">O teu diário começa no primeiro voo</string>
@@ -87,7 +82,6 @@
     <string name="route">Rota</string>
 
     <!-- Flight -->
-    <string name="share_flight">Partilhar voo</string>
     <string name="booking">Reserva</string>
     <string name="seat">Lugar</string>
     <string name="official_status">Estado oficial</string>
@@ -99,7 +93,6 @@
     <string name="notes">Notas</string>
     <string name="notes_hint">Escreve o que quiseres lembrar</string>
     <string name="delete_flight">Apagar voo</string>
-    <string name="stop_following">Deixar de seguir</string>
     <string name="keep">Manter</string>
     <string name="delete_warning">O voo e as notas saem deste telemóvel. Não é possível recuperar.</string>
     <string name="scheduled_time">marcada %1$s</string>
@@ -109,20 +102,21 @@
     <string name="weather_now">Agora: %1$s°, %2$s</string>
     <string name="ticket_details">Dados do bilhete</string>
     <string name="ticket_help">Preenche o que souberes para veres a turbulência e os lugares.</string>
+    <string name="still_to_come">Ainda por chegar</string>
     <string name="departure_local">Partida, hora local</string>
     <string name="arrival_local">Chegada, hora local</string>
     <string name="pick_aircraft">Escolher avião</string>
     <string name="aircraft_pending">O tipo de avião aparece quando a companhia o atribuir.</string>
     <string name="operator">Operador</string>
-    <string name="aircraft_profile">Perfil de %1$s</string>
+    <string name="aircraft_profile">Perfil ilustrativo de %1$s</string>
+    <string name="aircraft_livery">Perfil de %1$s com a pintura da companhia %2$s</string>
+    <string name="aircraft_closest">Desenhado como %1$s, o modelo mais parecido disponível.</string>
+    <string name="aircraft_neutral">Cores neutras: não há imagem da pintura desta companhia.</string>
     <string name="seats">Lugares</string>
-    <string name="cabin_pending">A disposição da cabina aparece quando se souber o avião.</string>
     <string name="seat_missing">O lugar %1$s não existe nesta disposição típica.</string>
     <string name="cabin_note">Disposição típica de um %1$s, em %2$s. A companhia pode usar outra. Filas de saída a azul.</string>
     <string name="cabin_description">Planta típica da cabina, %1$s filas</string>
     <string name="turbulence">Turbulência</string>
-    <string name="turbulence_needs_time">A previsão precisa da hora do voo.</string>
-    <string name="flight_over">Voo já realizado.</string>
     <string name="reading_wind">A ler o vento ao longo da rota</string>
     <string name="turbulence_opens">A previsão abre 15 dias antes do voo, a %1$s.</string>
     <string name="no_wind_data">Sem dados de vento para esta rota.</string>
@@ -130,6 +124,7 @@
     <string name="turbulence_note">Estimativa a partir do vento previsto (Open-Meteo). Não é informação operacional.</string>
     <string name="find_aircraft">Onde está o avião</string>
     <string name="find_aircraft_later">Podes localizar o avião a partir da véspera do voo.</string>
+    <string name="look_again">Voltar a procurar</string>
     <string name="finding_signal">À procura do sinal do avião</string>
     <string name="aircraft_silent">O avião não está a transmitir neste momento, ou ainda não foi atribuído.</string>
     <string name="on_ground">Em terra</string>
@@ -148,7 +143,6 @@
     <string name="usually_on_time">Costuma chegar à hora</string>
     <string name="on_time">à hora</string>
     <string name="flight_times">Horas do voo</string>
-    <string name="times_pending">As horas aparecem quando o horário for conhecido.</string>
     <string name="scheduled">Marcada</string>
     <string name="actual">Atual</string>
     <string name="gate_departure">Saída da porta</string>
@@ -180,7 +174,6 @@
     <string name="new_terminal">Novo terminal: %1$s</string>
 
     <!-- Search -->
-    <string name="search_by">Por cidade ou aeroporto</string>
     <string name="from_question">De onde partes?</string>
     <string name="to_question">Para onde vais?</string>
     <string name="search_from">Partida</string>
@@ -190,6 +183,10 @@
     <string name="inbound">Volta</string>
     <string name="one_way">Só ida</string>
     <string name="direct_only">Só diretos</string>
+    <string name="adults_label">Adultos</string>
+    <string name="fewer_adults">Menos um adulto</string>
+    <string name="more_adults">Mais um adulto</string>
+    <string name="cabin">Classe</string>
     <string name="cabin_economy">Económica</string>
     <string name="cabin_premium">Premium</string>
     <string name="cabin_business">Executiva</string>
@@ -209,7 +206,9 @@
     <string name="reading_boards">A ler os painéis de partida</string>
     <string name="no_direct_published">Não há voos diretos publicados para esta data.</string>
     <string name="who_flies">Quem voa esta rota</string>
-    <string name="who_flies_subtitle">Base aberta de rotas, sem datas</string>
+    <string name="who_flies_subtitle">Base aberta de rotas, sem datas. Escolhe um número para guardar o voo.</string>
+    <string name="save_number_on">Guardar %1$s em %2$s</string>
+    <string name="open_in_trips">Abrir %1$s em Viagens</string>
     <string name="no_known_direct">Não conheço voos diretos entre estes aeroportos.</string>
     <string name="finding_routes">A procurar rotas</string>
     <string name="one_stop">Com uma escala</string>
@@ -219,6 +218,7 @@
     <string name="change_airline">Troca de companhia: %1$s, depois %2$s</string>
     <string name="pick_city">Escolher cidade</string>
     <string name="place_hint">Cidade, aeroporto ou código</string>
+    <string name="recent_places">Recentes</string>
     <string name="place_not_found">Nenhum aeroporto com \"%1$s\".</string>
     <string name="airport_count">%1$s aerop.</string>
     <string name="all_airports">Todos os aeroportos · %1$s</string>
@@ -238,6 +238,9 @@
     <string name="emergency_note">Um código pode ser marcado por engano ou em treino.</string>
     <string name="airports_now">Aeroportos agora</string>
     <string name="airports_now_subtitle">FAA nos Estados Unidos, tempo observado no resto do mundo</string>
+    <string name="key_major">Parado, fechado ou mau tempo</string>
+    <string name="key_minor">Possíveis atrasos</string>
+    <string name="key_ok">Normal</string>
     <string name="refresh">Atualizar</string>
     <string name="reading_airports">A ler observações de aeroportos</string>
     <string name="airlines_in_air">Companhias no ar</string>
@@ -256,16 +259,20 @@
     <string name="climb">Subida</string>
     <string name="selected_altitude">Altitude escolhida no piloto automático: %1$s ft</string>
     <string name="flight_profile">Perfil do voo</string>
+    <string name="profile_description">Altitude até agora: %1$s ft neste momento, máximo de %2$s ft</string>
     <string name="unknown_type">Tipo desconhecido</string>
     <string name="hex_code">Código 24 bits</string>
     <string name="registered_operator">Operador registado</string>
     <string name="photos">Fotografias no Planespotters</string>
     <string name="highest_altitude">Máximo de %1$s ft desde a descolagem conhecida</string>
     <string name="airport_local_time">%1$s, %2$s locais</string>
+    <string name="local_time">%1$s locais</string>
     <string name="faa_notice">Aviso da FAA</string>
     <string name="airport_weather">Tempo no aeroporto</string>
     <string name="reading_observation">A ler a observação</string>
     <string name="no_observations">Este aeroporto não publica observações.</string>
+    <string name="show_reports">Mostrar relatórios originais</string>
+    <string name="hide_reports">Esconder relatórios originais</string>
     <string name="flight_board">Painel de voos</string>
     <string name="load_12_hours">Carregar próximas 12 horas (2 unidades)</string>
     <string name="reading_board">A ler o painel</string>
@@ -293,6 +300,7 @@
     <string name="duffel_key">Chave do Duffel</string>
     <string name="alerts">Avisos</string>
     <string name="alerts_switch">Avisar de alterações na véspera e no dia do voo</string>
+    <string name="alerts_need_key">Os avisos precisam de uma chave do AeroDataBox. Adiciona-a primeiro, acima.</string>
     <string name="alerts_note">Verifica cada voo até 4 vezes, o que gasta 8 unidades do AeroDataBox.</string>
     <string name="source_positions">Posições: adsb.lol (ODbL), adsb.fi e OpenSky Network</string>
     <string name="source_routes">Rotas e aviões: adsbdb e Virtual Radar Server (CC0)</string>
@@ -354,7 +362,6 @@
     <string name="reopens">Reabre</string>
 
     <!-- Built from several values -->
-    <string name="flight_subtitle_friend">%1$s, %2$s, voo de %3$s</string>
     <string name="about_duration">cerca de %1$s</string>
     <string name="seat_position">%1$s: %2$s, fila %3$s de %4$s</string>
     <string name="seat_exit_row">%1$s, saída de emergência</string>

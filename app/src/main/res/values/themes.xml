@@ -1,5 +1,5 @@
 <resources>
-    <color name="ink">#14110F</color>
+    <color name="ink">#080F1D</color>
     <style name="Theme.Rasto" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ink</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

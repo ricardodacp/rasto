@@ -5,14 +5,20 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
@@ -23,19 +29,38 @@ import pt.rasto.app.Strings
 import pt.rasto.app.data.*
 import pt.rasto.app.domain.Geo
 
-/** The standard list of a screen: a large title and room for the bottom bar. */
+/** How often the open tab was tapped again, which takes its page back to the start. */
+internal val LocalTabTaps = compositionLocalOf { 0 }
+
+/** The standard list of a screen: a large title and scrollable content. */
 @Composable
-fun Screen(title: String, content: LazyListScope.() -> Unit) =
+fun Screen(title: String, onClose: (() -> Unit)? = null, content: LazyListScope.() -> Unit) {
+    val list = rememberLazyListState()
+    val taps = LocalTabTaps.current
+    val before = remember { taps }
+    LaunchedEffect(taps) { if (taps != before) list.animateScrollToItem(0) }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 150.dp),
+        list,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(title, style = Type.hero, modifier = Modifier.padding(start = 2.dp, bottom = 2.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    Modifier.weight(1f).padding(start = 2.dp, bottom = 2.dp).semantics {
+                        heading()
+                    },
+                    style = Type.hero,
+                )
+                if (onClose != null)
+                    RoundButton(Ico.close, Strings[R.string.close], onClick = onClose)
+            }
         }
         content()
     }
+}
 
 @Composable
 fun rememberNow(): Instant {
@@ -61,19 +86,76 @@ fun Dashes(modifier: Modifier = Modifier) =
         )
     }
 
+/**
+ * A ticket with a line to tear along. Large text makes the part above taller: the notches follow.
+ */
+@Composable
+fun Ticket(
+    minHead: Dp,
+    onClick: (() -> Unit)? = null,
+    head: @Composable () -> Unit,
+    body: @Composable ColumnScope.() -> Unit,
+) {
+    val density = LocalDensity.current
+    var cut by remember { mutableStateOf(minHead) }
+    val shape = remember(cut) { TicketShape(cut) }
+    Column(
+        Modifier.fillMaxWidth()
+            .glass(shape, Glass.ticket, Glass.rim)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+    ) {
+        Box(
+            Modifier.fillMaxWidth()
+                .heightIn(min = minHead)
+                .onSizeChanged { cut = with(density) { it.height.toDp() } }
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            head()
+        }
+        Dashes(Modifier.padding(horizontal = 16.dp))
+        body()
+    }
+}
+
+/** Two texts at the ends of a row, or one below the other when large text does not fit. */
+@Composable
+fun Ends(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) =
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+
+/** Saves a flight or, once it is in Trips, opens it there. */
+@Composable
+fun SaveButton(
+    m: AppModel,
+    kept: SavedFlight?,
+    label: String,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    save: () -> Unit,
+) =
+    when {
+        kept != null ->
+            QuietButton(Strings[R.string.open_in_trips, kept.number], modifier, Ico.ticket) {
+                m.openFlight(kept)
+            }
+        primary -> MainButton(label, modifier, onClick = save)
+        else -> QuietButton(label, modifier, onClick = save)
+    }
+
 @Composable
 fun FlightTicket(m: AppModel, f: SavedFlight, now: Instant) {
     val a = m.dir.airport(f.from) ?: return
     val b = m.dir.airport(f.to) ?: return
-    Column(
-        Modifier.fillMaxWidth().clip(TicketShape(104.dp)).background(Hue.card).clickable {
-            m.openFlight(f)
-        }
-    ) {
-        Column(
-            Modifier.height(104.dp).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
+    Ticket(
+        88.dp,
+        { m.openFlight(f) },
+        head = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(a.iata, style = Type.code)
@@ -89,7 +171,14 @@ fun FlightTicket(m: AppModel, f: SavedFlight, now: Instant) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 ) {
-                    Icon(Ico.forward, null, tint = Hue.amber)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Dashes(Modifier.width(28.dp))
+                        Icon(Ico.plane, null, Modifier.size(22.dp).rotate(90f), tint = Hue.sky)
+                        Dashes(Modifier.width(28.dp))
+                    }
                     Text(
                         "${Geo.distanceKm(a.pos, b.pos).grouped()} km",
                         style = Type.small,
@@ -107,17 +196,12 @@ fun FlightTicket(m: AppModel, f: SavedFlight, now: Instant) {
                     )
                 }
             }
-        }
-        Dashes(Modifier.padding(horizontal = 16.dp))
-        Row(
-            Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
+        },
+    ) {
+        Ends(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+            Column {
                 Text(
-                    if (f.friend != null)
-                        "${f.friend}: ${countdown(f, now).replaceFirstChar(Char::lowercase)}"
-                    else countdown(f, now),
+                    countdown(f, now),
                     style = Type.strong,
                 )
                 Text(
@@ -138,7 +222,7 @@ fun TripsScreen(m: AppModel) {
     val now = rememberNow()
     val next =
         saved.flights
-            .filter { it.friend == null && !it.isPast(now) }
+            .filter { !it.isPast(now) }
             .sortedBy {
                 it.departs ?: it.localDate.atStartOfDay(ZoneId.systemDefault()).toInstant()
             }
@@ -198,55 +282,12 @@ private fun AddByNumber(m: AppModel) {
 }
 
 @Composable
-fun FriendsScreen(m: AppModel) {
-    val saved by m.store.data.collectAsStateWithLifecycle()
-    val now = rememberNow()
-    var code by remember { mutableStateOf("") }
-    val list = saved.flights.filter { it.friend != null }.sortedBy { it.date }
-    Screen(Strings[R.string.tab_friends]) {
-        items(list, key = { it.id }) { FlightTicket(m, it, now) }
-        item {
-            Panel(
-                icon = Ico.people,
-                title =
-                    if (list.isEmpty()) Strings[R.string.friends_empty]
-                    else Strings[R.string.follow_another],
-            ) {
-                Text(
-                    Strings[R.string.follow_help],
-                    style = Type.body,
-                    color = Hue.muted,
-                )
-                Input(code, { code = it }, Strings[R.string.share_code_hint])
-                MainButton(
-                    Strings[R.string.follow_flight],
-                    Modifier.fillMaxWidth(),
-                    code.isNotBlank(),
-                ) {
-                    if (m.importShared(code)) code = ""
-                }
-            }
-        }
-        item {
-            Panel(icon = Ico.share, title = Strings[R.string.your_name]) {
-                Input(
-                    saved.displayName,
-                    { n -> m.store.edit { it.copy(displayName = n.take(40)) } },
-                    Strings[R.string.optional],
-                )
-                Note(Strings[R.string.share_help])
-            }
-        }
-    }
-}
-
-@Composable
 fun LogbookScreen(m: AppModel) {
     val saved by m.store.data.collectAsStateWithLifecycle()
     val now = rememberNow()
     val past =
         saved.flights
-            .filter { it.friend == null && it.isPast(now) && it.status != "Canceled" }
+            .filter { it.isPast(now) && it.status != "Canceled" }
             .sortedByDescending { it.date }
     val legs = past.mapNotNull { f ->
         val a = m.dir.airport(f.from)
@@ -273,23 +314,21 @@ fun LogbookScreen(m: AppModel) {
                 }
                 val ports = legs.flatMap { listOf(it.second, it.third) }.distinct()
                 Panel(icon = Ico.book, title = Strings[R.string.so_far]) {
-                    Text("${km.grouped()} km", style = Type.hero, color = Hue.amber)
+                    Text("${km.grouped()} km", style = Type.hero)
                     Text(
                         Strings[
                             R.string.earth_laps, String.format(Strings.locale, "%.1f", km / 40075)],
                         style = Type.body,
                         color = Hue.muted,
                     )
-                    Row {
-                        Fact(Strings[R.string.flights], "${legs.size}", Modifier.weight(1f))
-                        Fact(Strings[R.string.time_in_air], "${min / 60} h", Modifier.weight(1f))
-                        Fact(Strings[R.string.airports], "${ports.size}", Modifier.weight(1f))
-                        Fact(
-                            Strings[R.string.countries],
+                    Facts(
+                        4,
+                        Strings[R.string.flights] to "${legs.size}",
+                        Strings[R.string.time_in_air] to "${min / 60} h",
+                        Strings[R.string.airports] to "${ports.size}",
+                        Strings[R.string.countries] to
                             "${ports.map { it.country }.distinct().size}",
-                            Modifier.weight(1f),
-                        )
-                    }
+                    )
                     if (legs.any { AppModel.minutes(it.first) == null })
                         Note(Strings[R.string.air_time_estimated])
                 }
@@ -342,13 +381,15 @@ fun Input(
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = lines == 1,
         minLines = lines,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        shape = Glass.field,
         visualTransformation =
             if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation()
             else androidx.compose.ui.text.input.VisualTransformation.None,
         colors =
             OutlinedTextFieldDefaults.colors(
-                unfocusedBorderColor = Hue.line,
+                unfocusedContainerColor = Hue.ink.copy(alpha = .20f),
+                focusedContainerColor = Hue.ink.copy(alpha = .32f),
+                unfocusedBorderColor = Hue.muted.copy(alpha = .38f),
                 unfocusedLabelColor = Hue.muted,
                 focusedLabelColor = Hue.amber,
             ),
@@ -367,15 +408,14 @@ fun DateButton(
     var open by remember { mutableStateOf(false) }
     Column(
         modifier
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-            .background(Hue.raised)
+            .field()
             .clickable { open = true }
             .heightIn(min = 56.dp)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(label, style = Type.small, color = Hue.muted)
-        Text(date?.short() ?: empty, style = Type.strong, maxLines = 1)
+        Text(date?.short() ?: empty, style = Type.strong)
     }
     if (open) {
         val s =

@@ -3,11 +3,12 @@ package pt.rasto.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -16,29 +17,32 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
-/** A cockpit at night: near-black browns and runway light. */
+/** A midnight sky with amber runway lights: amber is for what can be tapped or is selected. */
 object Hue {
-    val ink = Color(0xFF14110F)
-    val panel = Color(0xFF1E1916)
-    val card = Color(0xFF2A2420)
-    val raised = Color(0xFF38302A)
-    val line = Color(0xFF4A3F37)
-    val text = Color(0xFFF8EFE6)
-    val muted = Color(0xFFB9A99B)
-    val amber = Color(0xFFFFB067)
-    val onAmber = Color(0xFF2B1703)
-    val good = Color(0xFF86D3A4)
-    val warn = Color(0xFFF3C653)
-    val bad = Color(0xFFFF7B6B)
-    val sky = Color(0xFF94BDE0)
+    val ink = Color(0xFF080F1D)
+    val panel = Color(0xFF101E32)
+    val card = Color(0xFF1D2D44)
+    val raised = Color(0xFF2C405B)
+    val line = Color(0xFF526781)
+    val text = Color(0xFFF5F9FF)
+    val muted = Color(0xFFC3D2E5)
+    val amber = Color(0xFFFFB570)
+    val onAmber = Color(0xFF311702)
+    val good = Color(0xFF7DE3B1)
+    val warn = Color(0xFFFFD572)
+    val bad = Color(0xFFFF9289)
+    val sky = Color(0xFF96D3FF)
 }
 
 object Type {
@@ -99,7 +103,7 @@ fun RastoTheme(content: @Composable () -> Unit) =
 /** A ticket with two side notches at the height [notchAt]. */
 class TicketShape(
     private val notchAt: Dp,
-    private val radius: Dp = 18.dp,
+    private val radius: Dp = 24.dp,
     private val notch: Dp = 8.dp,
 ) : Shape {
     override fun createOutline(
@@ -151,13 +155,6 @@ private fun icon(
 object Ico {
     val ticket =
         icon("ticket", "M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z", "M14 9v1M14 12v1M14 15v.5")
-    val people =
-        icon(
-            "people",
-            "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-            "M3.5 19c.4-3 2.6-4.8 5.500-4.800s5.100 1.800 5.500 4.800",
-            "M15.500 5.300a3 3 0 0 1 0 5.400M17.500 14.600c1.700.7 2.800 2.200 3 4.400",
-        )
     val compass =
         icon("compass", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M15.500 8.500l-2 5-5 2 2-5z")
     val book =
@@ -172,6 +169,8 @@ object Ico {
             "M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13z",
             "M15.500 15.500L20 20",
         )
+    val plus = icon("plus", "M12 6v12M6 12h12")
+    val minus = icon("minus", "M6 12h12")
     val close = icon("close", "M6 6l12 12M18 6L6 18")
     val back = icon("back", "M14 6l-6 6 6 6")
     val forward = icon("forward", "M10 6l6 6-6 6")
@@ -228,7 +227,6 @@ object Ico {
         )
     val chart = icon("chart", "M4 20h16", "M7 16v-4M12 16V6M17 16V9")
     val note = icon("note", "M5 7h14M5 12h14M5 17h8")
-    val share = icon("share", "M12 15V4M8 7.500L12 3.500l4 4", "M6 11H5v9h14v-9h-1")
     val trash = icon("trash", "M5 7h14M10 7V4.500h4V7M7 7l.8 13h8.400L17 7")
     val swap =
         icon(
@@ -242,26 +240,71 @@ object Ico {
     val bell = icon("bell", "M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15z", "M10.500 21h3")
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoundButton(
     icon: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
-    active: Boolean = false,
+    active: Boolean? = null,
     size: Dp = 48.dp,
+    grouped: Boolean = false,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(if (active) Hue.amber else Hue.panel.copy(alpha = .94f))
-            .border(1.dp, if (active) Hue.amber else Hue.line, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
+    val interaction = remember { MutableInteractionSource() }
+    // The icon has no words next to it: a long press shows them.
+    TooltipBox(
+        TooltipDefaults.rememberTooltipPositionProvider(
+            // The buttons of the map stand in a column: above one is another.
+            if (active != null) TooltipAnchorPosition.Start else TooltipAnchorPosition.Above
+        ),
+        {
+            PlainTooltip(containerColor = Hue.raised, contentColor = Hue.text) {
+                Text(label, style = Type.small)
+            }
+        },
+        rememberTooltipState(),
+        modifier,
     ) {
-        Icon(icon, null, Modifier.size(22.dp), tint = if (active) Hue.onAmber else Hue.text)
+        Box(
+            Modifier.size(size)
+                .pressLens(interaction)
+                .then(
+                    when {
+                        active == true -> Modifier.glass(fill = Glass.amber, rim = Glass.rim)
+                        grouped -> Modifier.clip(CircleShape)
+                        else ->
+                            Modifier.plain(
+                                CircleShape,
+                                Hue.raised.copy(alpha = if (enabled) 1f else .4f),
+                            )
+                    }
+                )
+                .clickable(
+                    interactionSource = interaction,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics {
+                    contentDescription = label
+                    if (grouped && active != null) selected = active
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                null,
+                Modifier.size(22.dp),
+                tint =
+                    when {
+                        active == true -> Hue.onAmber
+                        enabled -> Hue.text
+                        else -> Hue.muted.copy(alpha = .5f)
+                    },
+            )
+        }
     }
 }
 
@@ -274,12 +317,10 @@ fun Panel(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(Hue.card)
+            .plain(Glass.panel, Hue.card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -287,24 +328,48 @@ fun Panel(
         if (title != null)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) {
-                    Icon(icon, null, Modifier.size(18.dp), tint = Hue.amber)
+                    Icon(icon, null, Modifier.size(18.dp), tint = Hue.muted)
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(title, style = Type.strong, color = Hue.muted, modifier = Modifier.weight(1f))
+                Text(
+                    title,
+                    style = Type.strong,
+                    color = Hue.text,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
                 action?.invoke()
             }
         content()
     }
 }
 
+/** A row of a list that opens something, tall enough for a finger. */
+fun Modifier.opens(onClick: () -> Unit) =
+    fillMaxWidth()
+        .clickable(role = Role.Button, onClick = onClick)
+        .heightIn(min = 48.dp)
+        .padding(vertical = 6.dp)
+
+/** One colour of the map and what it means. */
+@Composable
+fun MapKey(color: Color, text: String) =
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Spacer(Modifier.size(10.dp).background(color, CircleShape))
+        Text(text, style = Type.small, color = Hue.muted)
+    }
+
 @Composable
 fun Tag(text: String, color: Color, modifier: Modifier = Modifier) =
     Text(
         text,
         modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(color.copy(alpha = .16f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .clip(CircleShape)
+            .background(color.copy(alpha = .12f))
+            .border(1.dp, color.copy(alpha = .24f), CircleShape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         style = Type.small.copy(fontWeight = FontWeight.SemiBold),
         color = color,
     )
@@ -316,6 +381,46 @@ fun Fact(label: String, value: String, modifier: Modifier = Modifier) =
         Text(value, style = Type.mono)
     }
 
+/**
+ * Values in columns that line up from row to row. When they do not fit side by side, there are
+ * fewer columns: a value never touches the next one.
+ */
+@Composable
+fun Facts(columns: Int, vararg facts: Pair<String, String>?) =
+    Layout({ facts.filterNotNull().forEach { (label, value) -> Fact(label, value) } }) {
+        cells,
+        constraints ->
+        val gap = 16.dp.roundToPx()
+        val natural = cells.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+        fun widths(n: Int) =
+            List(n) { c -> natural.filterIndexed { i, _ -> i % n == c }.maxOrNull() ?: 0 }
+        val room = constraints.maxWidth
+        val n = (columns downTo 2).firstOrNull { widths(it).sum() + gap * (it - 1) <= room } ?: 1
+        val free = (room - gap * (n - 1)).coerceAtLeast(0)
+        val needed = widths(n)
+        val spare = (free - needed.sum()).coerceAtLeast(0) / n
+        val sizes =
+            if (needed.all { it <= free / n }) List(n) { free / n }
+            else needed.map { (it + spare).coerceAtMost(free) }
+        val rows =
+            cells
+                .mapIndexed { i, cell -> cell.measure(Constraints(maxWidth = sizes[i % n])) }
+                .chunked(n)
+        val space = 10.dp.roundToPx()
+        val height = rows.sumOf { row -> row.maxOf { it.height } } + space * (rows.size - 1)
+        layout(room, height.coerceAtLeast(0)) {
+            var y = 0
+            rows.forEach { row ->
+                var x = 0
+                row.forEachIndexed { c, cell ->
+                    cell.placeRelative(x, y)
+                    x += sizes[c] + gap
+                }
+                y += row.maxOf { it.height } + space
+            }
+        }
+    }
+
 @Composable
 fun Note(text: String, color: Color = Hue.muted) = Text(text, style = Type.small, color = color)
 
@@ -325,20 +430,7 @@ fun MainButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit,
-) =
-    Button(
-        onClick,
-        modifier.heightIn(min = 48.dp),
-        enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
-        colors =
-            ButtonDefaults.buttonColors(
-                disabledContainerColor = Hue.raised,
-                disabledContentColor = Hue.muted,
-            ),
-    ) {
-        Text(text, style = Type.strong)
-    }
+) = GlassButton(text, modifier, true, enabled, null, onClick)
 
 @Composable
 fun QuietButton(
@@ -346,15 +438,30 @@ fun QuietButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     onClick: () -> Unit,
-) =
-    FilledTonalButton(
+) = GlassButton(text, modifier, false, true, icon, onClick)
+
+@Composable
+private fun GlassButton(
+    text: String,
+    modifier: Modifier,
+    primary: Boolean,
+    enabled: Boolean,
+    icon: ImageVector?,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Button(
         onClick,
-        modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier.heightIn(min = 48.dp).pressLens(interaction),
+        enabled = enabled,
+        interactionSource = interaction,
+        shape = CircleShape,
         colors =
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = Hue.raised,
-                contentColor = Hue.text,
+            ButtonDefaults.buttonColors(
+                containerColor = if (primary) Hue.amber else Hue.raised,
+                contentColor = if (primary) Hue.onAmber else Hue.text,
+                disabledContainerColor = Hue.ink.copy(alpha = .28f),
+                disabledContentColor = Hue.muted,
             ),
     ) {
         if (icon != null) {
@@ -363,6 +470,7 @@ fun QuietButton(
         }
         Text(text, style = Type.strong)
     }
+}
 
 @Composable
 fun Working(text: String) =

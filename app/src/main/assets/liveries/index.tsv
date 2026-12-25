@@ -1,0 +1,859 @@
+BCS3	neutral	
+BCS3	AirBaltic	BTI
+BCS3	Delta	DAL EDV
+BCS3	KoreanAir	KAL
+BCS3	Swiss	SWR
+B712	neutral	
+B712	Delta	DAL EDV
+B712	Hawaiian	HAL
+B712	Qantas	QFA EFA NWK
+B712	Volotea	VOE
+B733	AirBaltic	BTI
+B733	Norwegian	NOZ NSZ NAX
+B733	neutral	
+B733	AirChina	CCA CNM
+B733	AirNewZealand	ANZ
+B733	AviaTraffic	AVJ
+B733	Belavia	BRU
+B733	ChinaEastern	CES
+B733	ChinaSouthern	CSN
+B733	Jet2	EXS
+B733	LOT	LOT
+B733	Lufthansa	DLH CLH LHX
+B733	Tarom	ROT
+B733	Thai	THA
+B733	UTair	UTA
+B733	AlaskaAirlines	ASA QXE
+B733	KenyaAirways	KQA
+B733	NorthernAirCargo	NAC
+B733	Qantas	QFA EFA NWK
+B734	neutral	
+B734	ASL	TAY ABR FPO
+B734	NorthernAirCargo	NAC
+B735	neutral	
+B735	AirBaltic	BTI
+B735	Belavia	BRU
+B735	UTair	UTA
+B735	YukonAirNorth	ANT
+B736	neutral	
+B736	SAS	SAS SZS
+B736	TunisAir	TAR
+B736	WestJet	WJA WEN
+B738	neutral	
+B738	ANA	ANA AKX
+B738	Aeroflot	AFL
+B738	Aeromexico	AMX SLI
+B738	AirAlgerie	DAH
+B738	AirChina	CCA CNM
+B738	AirEuropa	AEA
+B738	AirMadagascar	MDG
+B738	AirNiugini	ANG
+B738	AirTransat	TSC
+B738	AirVanuatu	AVN
+B738	AlaskaAirlines	ASA QXE
+B738	AmericanAirlines	AAL
+B738	Belavia	BRU
+B738	ChinaAirlines	CAL
+B738	ChinaEastern	CES
+B738	ChinaSouthern	CSN
+B738	CopaAirlines	CMP
+B738	Corendon	CAI CXI CND
+B738	Delta	DAL EDV
+B738	EgyptAir	MSR
+B738	FijiAirways	FJI
+B738	FlyDubai	FDB
+B738	GarudaIndonesia	GIA
+B738	GOL	GLO
+B738	Icelandair	ICE
+B738	IraqiAirways	IAW
+B738	JAL	JAL
+B738	Jet2	EXS
+B738	KenyaAirways	KQA
+B738	KLM	KLM KLC
+B738	Korean	KAL
+B738	LionAir	LNI TLM
+B738	LOT	LOT
+B738	Luxair	LGL
+B738	MalaysiaAirlines	MAS
+B738	NordStar	TYA
+B738	Norwegian	NOZ NSZ NAX
+B738	OmanAir	OMA
+B738	Pegasus	PGT
+B738	Pobeda	PBD
+B738	Qantas	QFA EFA NWK
+B738	Rossiya	SDM
+B738	RoyalAirMaroc	RAM RXP
+B738	Rwandair	RWD
+B738	Ryanair	RYR RUK MAY RYS
+B738	SAS	SAS SZS
+B738	Siberian	SBI
+B738	SkyUp	SQP SEU
+B738	SmartWings	TVS TVP TVQ TVL
+B738	SolaseedAir	SNJ
+B738	SouthAfrican	SAA
+B738	SunExpress	SXS
+B738	Tarom	ROT
+B738	Transavia	TRA TVF
+B738	TurkishAirlines	THY
+B738	Turkmenistan	TUA
+B738	UnitedAirlines	UAL
+B738	UTair	UTA
+B738	VirginAustralia	VOZ
+B738	Westjet	WJA WEN
+B739	neutral	
+B739	AlaskaAirlines	ASA QXE
+B739	CopaAirlines	CMP
+B739	Delta	DAL EDV
+B739	ELAL	ELY
+B739	Icelandair	ICE
+B739	SkyUp	SQP SEU
+B739	TurkishAirlines	THY
+B739	UnitedAirlines	UAL
+B744	CargoluxItalia	ICV
+B744	ASL	TAY ABR FPO
+B744	Cargolux	CLX
+B744	CathayPacific	CPA
+B744	ChinaAirlines	CAL
+B744	ChinaSouthern	CSN
+B744	ELAL	ELY
+B744	Emirates	UAE
+B744	Etihad	ETD
+B744	KLM	KLM KLC
+B744	Korean	KAL
+B744	PolarAirCargo	PAC
+B744	Saudia	SVA
+B744	SingaporeAirlines	SIA
+B744	SkyLeaseCargo	KYE
+B744	UPS	UPS
+B744	Asiana	AAR
+B744	Martinair	MPH
+B744	WesternGlobal	WGN
+B744	neutral	
+B744	AirChina	CCA CNM
+B744	AirIndia	AIC
+B744	BritishAirways	BAW SHT CFE EFW
+B744	Corsair	CRL
+B744	Delta	DAL EDV
+B744	EvaAir	EVA
+B744	Garuda	GIA
+B744	IraqiAirways	IAW
+B744	KuwaitAirways	KAC
+B744	Lufthansa	DLH CLH LHX
+B744	Qantas	QFA EFA NWK
+B744	Rossiya	SDM
+B744	RoyalAirMaroc	RAM RXP
+B744	Thai	THA
+B744	United	UAL GJS UCA
+B744	VirginAtlantic	VIR
+B748	neutral	
+B748	Cargolux	CLX
+B748	CathayPacific	CPA
+B748	Korean	KAL
+B748	PolarAirCargo	PAC
+B748	UPS	UPS
+B752	neutral	
+B752	AirAstana	KZR
+B752	AirChina	CCA CNM
+B752	American	AAL ENY JIA PDT
+B752	ATI	ATN
+B752	Azerbaijan	AHY
+B752	Delta	DAL EDV
+B752	DHL	BCS DHK DHX DAE
+B752	FedEx	FDX
+B752	IcelandAir	ICE
+B752	Jet2	EXS
+B752	Turkmenistan	TUA
+B752	UnitedAirlines	UAL
+B752	UPS	UPS
+B752	UzbekistanAirways	UZB
+B753	neutral	
+B753	ArkiaIsraeliAirlines	AIZ
+B753	Delta	DAL EDV
+B753	IcelandAir	ICE
+B753	UnitedAirlines	UAL
+B763	neutral	
+B763	AirCanadaRouge	ROU
+B763	ANA	ANA AKX
+B763	AirAlgerie	DAH
+B763	AirAstana	KZR
+B763	AirCanada	ACA
+B763	AirNiugini	ANG
+B763	American	AAL ENY JIA PDT
+B763	ArkiaIsraeliAirlines	AIZ
+B763	Asiana	AAR
+B763	AustrianAirlines	AUA
+B763	Azerbaijan	AHY
+B763	BritishAirways	BAW SHT CFE EFW
+B763	Delta	DAL EDV
+B763	ELAL	ELY
+B763	EuroAtlantic	MMZ
+B763	Hawaiian	HAL
+B763	Icelandair	ICE
+B763	IraqiAirways	IAW
+B763	JAL	JAL
+B763	LATAM	LAN TAM LPE LNE ARE LAP LTG LCO
+B763	RoyalAirMaroc	RAM RXP
+B763	UnitedAirlines	UAL
+B763	UTair	UTA
+B763	UzbekistanAirways	UZB
+B763	Westjet	WJA WEN
+B763	AeroUnion	TNO
+B763	Amerijet	AJT
+B763	ATI	ATN
+B763	MasAir	MAA
+B763	NorthernAirCargo	NAC
+B763	PolarAirCargo	PAC
+B763	Qantas	QFA EFA NWK
+B763	TasmanCargo	TMN
+B763	UPS	UPS
+B772	neutral	
+B772	ANA	ANA AKX
+B772	AirCanada	ACA
+B772	AirChina	CCA CNM
+B772	AirFrance	AFR
+B772	AirIndia	AIC
+B772	AirNewZealand	ANZ
+B772	American	AAL ENY JIA PDT
+B772	Asiana	AAR
+B772	AustrianAirlines	AUA
+B772	BritishAirways	BAW SHT CFE EFW
+B772	CathayPacific	CPA
+B772	Delta	DAL EDV
+B772	ELAL	ELY
+B772	Emirates	UAE
+B772	Etihad	ETD
+B772	EuroAtlantic	MMZ
+B772	IraqiAirways	IAW
+B772	JAL	JAL
+B772	KLM	KLM KLC
+B772	Korean	KAL
+B772	PIA	PIA
+B772	Qatar	QTR
+B772	Saudia	SVA
+B772	SingaporeAirlines	SIA
+B772	Thai	THA
+B772	Turkmenistan	TUA
+B772	UnitedAirlines	UAL
+B77L	neutral	
+B77L	ANA	ANA AKX
+B77L	LufthansaCargo	GEC
+B77L	AirFrance	AFR
+B77L	ChinaSouthern	CSN
+B77L	Emirates	UAE
+B77L	Etihad	ETD
+B77L	Korean	KAL
+B77L	Qatar	QTR
+B77L	Saudia	SVA
+B77L	Turkish	THY
+B77W	neutral	
+B77W	ANA	ANA AKX
+B77W	Aeroflot	AFL
+B77W	AirCanada	ACA
+B77W	AirChina	CCA CNM
+B77W	AirFrance	AFR
+B77W	AirIndia	AIC
+B77W	AirNewZealand	ANZ
+B77W	American	AAL ENY JIA PDT
+B77W	BritishAirways	BAW SHT CFE EFW
+B77W	CathayPacific	CPA
+B77W	ChinaAirlines	CAL
+B77W	ChinaSouthern	CSN
+B77W	EgyptAir	MSR
+B77W	Emirates	UAE
+B77W	Etihad	ETD
+B77W	EvaAir	EVA
+B77W	JAL	JAL
+B77W	KLM	KLM KLC
+B77W	Korean	KAL
+B77W	KuwaitAirways	KAC
+B77W	LATAM	LAN TAM LPE LNE ARE LAP LTG LCO
+B77W	Philippines	PAL GAP
+B77W	PIA	PIA
+B77W	Qatar	QTR
+B77W	Rossiya	SDM
+B77W	Saudia	SVA
+B77W	SingaporeAirlines	SIA
+B77W	Swiss	SWR
+B77W	Thai	THA
+B77W	Turkish	THY
+B77W	UnitedAirlines	UAL
+B77W	VirginAustralia	VOZ
+B788	neutral	
+B788	ANA	ANA AKX
+B788	AeroMexico	AMX
+B788	AirCanada	ACA
+B788	AirEuropa	AEA
+B788	AirIndia	AIC
+B788	American	AAL ENY JIA PDT
+B788	Avianca	AVA TAI LRC
+B788	Azerbaijan	AHY
+B788	BritishAirways	BAW SHT CFE EFW
+B788	ChinaSouthern	CSN
+B788	Ethiopian	ETH
+B788	Hainan	CHH
+B788	JAL	JAL
+B788	JetStar	JST
+B788	KenyaAirways	KQA
+B788	LATAM	LAN TAM LPE LNE ARE LAP LTG LCO
+B788	LOT	LOT
+B788	Norwegian	NOZ NSZ NAX
+B788	OmanAir	OMA
+B788	Qatar	QTR
+B788	RoyalAirMaroc	RAM RXP
+B788	RoyalBrunei	RBA
+B788	RoyalJordanian	RJA
+B788	Scoot	TGW
+B788	Thai	THA
+B788	UnitedAirlines	UAL
+B788	UzbekistanAirways	UZB
+B789	neutral	
+B789	ANA	ANA AKX
+B789	AeroMexico	AMX
+B789	AirCanada	ACA
+B789	AirEuropa	AEA
+B789	AirNewZealand	ANZ
+B789	AirTahitiNui	THT
+B789	American	AAL ENY JIA PDT
+B789	BritishAirways	BAW SHT CFE EFW
+B789	ChinaSouthern	CSN
+B789	ELAL	ELY
+B789	Etihad	ETD
+B789	GulfAir	GFA
+B789	JAL	JAL
+B789	KLM	KLM KLC
+B789	LATAM	LAN TAM LPE LNE ARE LAP LTG LCO
+B789	LOT	LOT
+B789	Norwegian	NOZ NSZ NAX
+B789	Qantas	QFA EFA NWK
+B789	RoyalAirMaroc	RAM RXP
+B789	Saudia	SVA
+B789	Scoot	TGW
+B789	Thai	THA
+B789	UnitedAirlines	UAL
+B789	VietnamAirlines	HVN
+B789	VirginAtlantic	VIR
+B789	Westjet	WJA WEN
+A306	neutral	
+A306	AeroUnion	TNO
+A306	DHL	BCS DHK DHX DAE
+A306	Egyptair	MSX MSR
+A306	FedEx	FDX
+A306	UPS	UPS
+A306	airHongkong	AHK
+A306	IranAir	IRA
+A306	KuwaitAirways	KAC
+A306	MNG-cargo	MNB
+A306	TMA-cargo	TMA
+A310	neutral	
+A310	AirTransat	TSC
+A310	RoyalJordanian	RJA
+A310	Siberian	SBI
+A310	Tarom	ROT
+A319	neutral	
+A319	AirCanadaRouge	ROU
+A319	Aegean	AEE
+A319	AerLingus	EIN EAI
+A319	Aeroflot	AFL
+A319	AirCanada	ACA
+A319	AirChina	CCA CNM
+A319	AirFrance	AFR
+A319	AirIndia	AIC
+A319	AirMauritius	MAU
+A319	AirSerbia	ASL
+A319	AlaskaAirlines	ASA QXE
+A319	American	AAL ENY JIA PDT
+A319	AustrianAirlines	AUA
+A319	Avianca	AVA TAI LRC
+A319	Azerbaijan	AHY
+A319	BritishAirways	BAW SHT CFE EFW
+A319	Brussels	BEL
+A319	BulgariaAir	LZB
+A319	ChinaSouthern	CSN
+A319	Croatia	CTN
+A319	Cyprus	CYP
+A319	Delta	DAL EDV
+A319	EasyJet	EZY EJU EZS
+A319	Eurowings	EWG EWE
+A319	Finnair	FIN
+A319	Iberia	IBE
+A319	LATAM	LAN TAM LPE LNE ARE LAP LTG LCO
+A319	Lufthansa	DLH CLH LHX
+A319	Rossiya	SDM
+A319	RoyalJordanian	RJA
+A319	Saudia	SVA
+A319	ScandinavianAirlines	SAS SZS
+A319	Siberian	SBI
+A319	SouthAfrican	SAA
+A319	TAP	TAP PGA
+A319	Tarom	ROT
+A319	TunisAir	TAR
+A319	Turkish	THY
+A319	UnitedAirlines	UAL
+A319	UralAirlines	SVR
+A319	Volotea	VOE
+A319	Vueling	VLG
+A320	neutral	
+A320	ANA	ANA AKX
+A320	IberiaExpress	IBS
+A320	QantasLink	QLK QJE NWK EAQ SSQ
+A320	Aegean	AEE
+A320	AerLingus	EIN EAI
+A320	Aeroflot	AFL
+A320	AirAsia	AXM AWQ AIQ APG
+A320	AirAstana	KZR
+A320	AirCalin	ACI
+A320	AirCanada	ACA
+A320	AirChina	CCA CNM
+A320	AirCorsica	CCM
+A320	AirFrance	AFR
+A320	AirIndia	AIC
+A320	AirNewZealand	ANZ
+A320	AirSerbia	ASL
+A320	AlaskaAirlines	ASA QXE
+A320	American	AAL ENY JIA PDT
+A320	Asiana	AAR
+A320	AustrianAirlines	AUA
+A320	AviaTraffic	AVJ
+A320	Avianca	AVA TAI LRC
+A320	Azerbaijan	AHY
+A320	BritishAirways	BAW SHT CFE EFW
+A320	Brussels	BEL
+A320	BulgariaAir	LZB
+A320	Cebu	CEB SRQ
+A320	ChinaEastern	CES
+A320	ChinaSouthern	CSN
+A320	Corendon	CAI CXI CND
+A320	Croatia	CTN
+A320	Delta	DAL EDV
+A320	EasyJet	EZY EJU EZS
+A320	Edelweiss	EDW
+A320	EgyptAir	MSR
+A320	Etihad	ETD
+A320	Eurowings	EWG EWE
+A320	Finnair	FIN
+A320	GulfAir	GFA
+A320	Iberia	IBE
+A320	IraqiAirways	IAW
+A320	IsrairAirlines	ISR
+A320	JetBlue	JBU
+A320	Jetstar	JST JJP
+A320	KuwaitAirways	KAC
+A320	LATAM	LAN TAM LPE LNE ARE LAP LTG LCO
+A320	Lufthansa	DLH CLH LHX
+A320	MEA	MEA
+A320	NouvelAir	LBT
+A320	Peach	APJ
+A320	Pegasus	PGT
+A320	Philippines	PAL GAP
+A320	PIA	PIA
+A320	QatarAirways	QTR
+A320	Rossiya	SDM
+A320	RoyalBrunei	RBA
+A320	RoyalJordanian	RJA
+A320	SAS	SAS SZS
+A320	SATA	SAT RZO
+A320	Saudia	SVA
+A320	Siberian	SBI
+A320	SouthAfrican	SAA
+A320	Srilankan	ALK
+A320	Swiss	SWR
+A320	SyrianAir	SYR
+A320	TAP	TAP PGA
+A320	TunisAir	TAR
+A320	Turkish	THY
+A320	UnitedAirlines	UAL
+A320	UralAirlines	SVR
+A320	UzbekistanAirways	UZB
+A320	VirginAtlantic	VIR
+A320	VirginAustralia	VOZ
+A320	Vueling	VLG
+A320	WizzAir	WZZ WMT WUK WAZ
+A321	neutral	
+A321	AirCanadaRouge	ROU
+A321	ANA	ANA AKX
+A321	AzoresAirlines	RZO
+A321	IberiaExpress	IBS
+A321	Aegean	AEE
+A321	AerLingus	EIN EAI
+A321	Aeroflot	AFL
+A321	AirAstana	KZR
+A321	AirCanada	ACA
+A321	AirChina	CCA CNM
+A321	AirFrance	AFR
+A321	AirIndia	AIC
+A321	AlaskaAirlines	ASA QXE
+A321	American	AAL ENY JIA PDT
+A321	Asiana	AAR
+A321	AustrianAirlines	AUA
+A321	Avianca	AVA TAI LRC
+A321	BritishAirways	BAW SHT CFE EFW
+A321	ChinaSouthern	CSN
+A321	Delta	DAL EDV
+A321	EasyJet	EZY EJU EZS
+A321	EgyptAir	MSR
+A321	EvaAir	EVA
+A321	Finnair	FIN
+A321	GulfAir	GFA
+A321	Hawaiian	HAL
+A321	Iberia	IBE
+A321	IraqiAirways	IAW
+A321	Jet2	EXS
+A321	JetBlue	JBU
+A321	Jetstar	JST JJP
+A321	LATAM	LAN TAM LPE LNE ARE LAP LTG LCO
+A321	Lufthansa	DLH CLH LHX
+A321	Philippines	PAL GAP
+A321	Qatar	QTR
+A321	RoyalJordanian	RJA
+A321	Saudia	SVA
+A321	ScandinavianAirlines	SAS SZS
+A321	Siberian	SBI
+A321	Srilankan	ALK
+A321	TAP	TAP PGA
+A321	Turkish	THY
+A321	UNIAir	UIA
+A321	UralAirlines	SVR
+A321	VietnamAirlines	HVN
+A321	Vueling	VLG
+A321	Wizz	WZZ WMT WUK WAZ
+A332	neutral	
+A332	AerLingus	EIN EAI
+A332	Aeroflot	AFL
+A332	AirAlgerie	DAH
+A332	AirCalin	ACI
+A332	AirCaraibes	FWI
+A332	AirChina	CCA CNM
+A332	AirEuropa	AEA
+A332	AirFrance	AFR
+A332	AirIndia	AIC
+A332	AirMauritius	MAU
+A332	AirSerbia	ASL
+A332	AirTransat	TSC
+A332	American	AAL ENY JIA PDT
+A332	Avianca	AVA TAI LRC
+A332	Brussels	BEL
+A332	ChinaEastern	CES
+A332	ChinaSouthern	CSN
+A332	Corsair	CRL
+A332	Delta	DAL EDV
+A332	Edelweiss	EDW
+A332	EgyptAir	MSR
+A332	Emirates	UAE
+A332	EtihadAirways	ETD
+A332	EvaAir	EVA
+A332	FijiAirways	FJI
+A332	GarudaIndonesia	GIA
+A332	GulfAir	GFA
+A332	Hawaiian	HAL
+A332	Iberia	IBE
+A332	IraqiAirways	IAW
+A332	Jet2	EXS
+A332	Jetstar	JST JJP
+A332	KLM	KLM KLC
+A332	Korean	KAL
+A332	KuwaitAirways	KAC
+A332	MalaysiaAirlines	MAS
+A332	MEA	MEA
+A332	OmanAir	OMA
+A332	Qantas	QFA EFA NWK
+A332	QatarAirways	QTR
+A332	RoyalJordanian	RJA
+A332	Rwandair	RWD
+A332	SouthAfricanAirways	SAA
+A332	Srilankan	ALK
+A332	TAP	TAP PGA
+A332	TunisAir	TAR
+A332	Turkish	THY
+A332	VietnamAirlines	HVN
+A332	VirginAustralia	VOZ
+A332	Yemenia	IYE
+A332	DHL	BCS DHK DHX DAE
+A333	neutral	
+A333	AerLingus	EIN EAI
+A333	Aeroflot	AFL
+A333	AirAsiaX	XAX
+A333	AirCanada	ACA
+A333	AirCaraibes	FWI
+A333	AirChina	CCA CNM
+A333	AirEuropa	AEA
+A333	AirTransat	TSC
+A333	American	AAL ENY JIA PDT
+A333	Asiana	AAR
+A333	Brussels	BEL
+A333	Cathay	CPA
+A333	ChinaAirlines	CAL
+A333	ChinaEastern	CES
+A333	ChinaSouthern	CSN
+A333	Corsair	CRL
+A333	Delta	DAL EDV
+A333	Edelweiss	EDW
+A333	EgyptAir	MSR
+A333	EtihadAirways	ETD
+A333	Eurowings	EWG EWE
+A333	FijiAirways	FJI
+A333	Finnair	FIN
+A333	Garuda	GIA
+A333	Iberia	IBE
+A333	KLM	KLM KLC
+A333	Korean	KAL
+A333	Lufthansa	DLH CLH LHX
+A333	Malaysia	MAS
+A333	OmanAir	OMA
+A333	Philippines	PAL GAP
+A333	Qantas	QFA EFA NWK
+A333	QatarAirways	QTR
+A333	Rwandair	RWD
+A333	Saudia	SVA
+A333	ScandinavianAirlines	SAS SZS
+A333	SingaporeAirlines	SIA
+A333	SouthAfrican	SAA
+A333	Srilankan	ALK
+A333	TAP	TAP PGA
+A333	Thai	THA
+A333	Turkish	THY
+A333	VirginAtlantic	VIR
+A343	neutral	
+A343	AirCanada	ACA
+A343	AirChina	CCA CNM
+A343	AirFrance	AFR
+A343	AirMadagascar	MDG
+A343	AirMauritius	MAU
+A343	Cathay	CPA
+A343	Edelweiss	EDW
+A343	Emirates	UAE
+A343	Finnair	FIN
+A343	Iberia	IBE
+A343	Kuwait	KAC
+A343	Lufthansa	DLH CLH LHX
+A343	Philippines	PAL GAP
+A343	ScandinavianAirlines	SAS SZS
+A343	SouthAfricanAirways	SAA
+A343	Srilankan	ALK
+A343	Turkish	THY
+A343	VirginAtlantic	VIR
+A345	neutral	
+A345	Azerbaijan	AHY
+A345	Emirates	UAE
+A345	EtihadAirways	ETD
+A345	SingaporeAirlines	SIA
+A345	Thai	THA
+A346	neutral	
+A346	ChinaEastern	CES
+A346	EtihadAirways	ETD
+A346	Iberia	IBE
+A346	Lufthansa	DLH CLH LHX
+A346	QatarAirways	QTR
+A346	SouthAfrican	SAA
+A346	Thai	THA
+A346	VirginAtlantic	VIR
+A359	neutral	
+A359	AirCaraibes	FWI
+A359	AirMauritius	MAU
+A359	Asiana	AAR
+A359	CathayPacific	CPA
+A359	ChinaAirlines	CAL
+A359	ChinaSouthern	CSN
+A359	Delta	DAL EDV
+A359	Ethiopian	ETH
+A359	Finnair	FIN
+A359	Frenchbee	FBU
+A359	Lufthansa	DLH CLH LHX
+A359	Malaysia	MAS
+A359	Qatar	QTR
+A359	SAS	SAS SZS
+A359	Singapore	SIA
+A359	Thai	THA
+A359	VietnamAirlines	HVN
+A388	neutral	
+A388	AirFrance	AFR
+A388	Asiana	AAR
+A388	BritishAirways	BAW SHT CFE EFW
+A388	ChinaSouthern	CSN
+A388	Emirates	UAE
+A388	Etihad	ETD
+A388	Korean	KAL
+A388	Lufthansa	DLH CLH LHX
+A388	Malaysia	MAS
+A388	Qantas	QFA EFA NWK
+A388	Qatar	QTR
+A388	SingaporeAirlines	SIA
+A388	Thai	THA
+AT45	neutral	
+AT45	Hop	HOP
+AT45	AerLingus	EIN EAI
+AT45	AirTahiti	VTA
+AT45	LoganAir	LOG
+AT45	NordStar	TYA
+AT45	PIA	PIA
+AT45	Tarom	ROT
+AT45	YukonAirNorth	ANT
+AT76	neutral	
+AT76	AirEuropaExpress	OVA
+AT76	AirCaledonie	TPC
+AT76	Hop	HOP
+AT76	NoRRA	FCM FIN
+AT76	TunisAirExpress	TUX
+AT76	AerLingus	EIN EAI
+AT76	AirAlgerie	DAH
+AT76	AirCaraibes	FWI
+AT76	AirCorsica	CCM
+AT76	AirMadagascar	MDG
+AT76	AirMauritius	MAU
+AT76	AirNewZealand	ANZ
+AT76	AirSerbia	ASL
+AT76	AirTahiti	VTA
+AT76	AirVanuatu	AVN
+AT76	Avianca	AVA TAI LRC
+AT76	BinterCanarias	IBB
+AT76	CanaryFly	CNF
+AT76	Cebu	CEB SRQ
+AT76	EasternAirways	EZE
+AT76	FijiAirways	FJI
+AT76	IsrairAirlines	ISR
+AT76	LoganAir	LOG
+AT76	PIA	PIA
+AT76	RoyalAirMaroc	RAM RXP
+AT76	ScandinavianAirlines	SAS SZS
+AT76	TAP	TAP PGA
+AT76	Tarom	ROT
+AT76	UNIAir	UIA
+AT76	UTair	UTA
+AT76	VietnamAirlines	HVN
+AT76	VirginAustralia	VOZ
+B463	neutral	
+B463	AviaTraffic	AVJ
+B463	Brussels	BEL
+B463	Swiss	SWR
+CRJ2	neutral	
+CRJ2	AirCanada	ACA
+CRJ2	American	AAL ENY JIA PDT
+CRJ2	Belavia	BRU
+CRJ2	Delta	DAL EDV
+CRJ2	RusLine	RLU
+CRJ2	SouthAfrican	SAA
+CRJ2	United	UAL GJS UCA
+CRJ7	neutral	
+CRJ7	Hop	HOP
+CRJ7	American	AAL ENY JIA PDT
+CRJ7	Delta	DAL EDV
+CRJ7	IbexAirlines	IBX
+CRJ7	United	UAL GJS UCA
+CRJ9	neutral	
+CRJ9	AirCanadaExpress	JZA
+CRJ9	AmericanEagle	ENY JIA PDT
+CRJ9	DeltaConnection	EDV
+CRJ9	IberiaRegional	ANE
+CRJ9	LufthansaCityline	CLH DLH
+CRJ9	Arik	ARA
+CRJ9	ChinaExpress	HXA
+CRJ9	IraqiAirways	IAW
+CRJ9	Rwandair	RWD
+CRJ9	Scandinavian	SAS SZS
+CRJ9	Tunisair	TAR
+DH8C	neutral	
+DH8C	QantasLink	QLK QJE NWK EAQ SSQ
+DH8C	AirNewZealand	ANZ
+DH8C	AirNiugini	ANG
+DH8C	Wideroe	WIF
+DH8D	neutral	
+DH8D	ANAWings	AKX ANA
+DH8D	QantasLink	QLK QJE NWK EAQ SSQ
+DH8D	AirBaltic	BTI
+DH8D	AlaskaAirlines	ASA QXE
+DH8D	Austrian	AUA
+DH8D	Croatia	CTN
+DH8D	Jambojet	JMA
+DH8D	LOT	LOT
+DH8D	Luxair	LGL
+DH8D	Philippines	PAL GAP
+DH8D	Rwandair	RWD
+DH8D	SATA	SAT RZO
+DH8D	Westjet	WJA WEN
+DH8D	Wideroe	WIF
+E170	neutral	
+E170	Hop	HOP
+E170	AeroMexicoConnect	SLI
+E170	Azerbaijan	AHY
+E170	BritishAirways	BAW SHT CFE EFW
+E170	EgyptAir	MSR
+E170	LOT	LOT
+E170	Peoples	PEV
+E170	Siberian	SBI
+E170	United	UAL GJS UCA
+E75L	neutral	
+E75L	AirCanadaExpress	JZA
+E75L	AirCanada	ACA
+E75L	AlaskaAirlines	ASA QXE
+E75L	American	AAL ENY JIA PDT
+E75L	Belavia	BRU
+E75L	Delta	DAL EDV
+E75L	KLM	KLM KLC
+E75L	LOT	LOT
+E75L	OmanAir	OMA
+E75L	RoyalJordanian	RJA
+E75L	United	UAL GJS UCA
+E190	neutral	
+E190	Hop	HOP
+E190	AeroMexicoConnect	SLI
+E190	AirAstana	KZR
+E190	AirCanada	ACA
+E190	American	AAL ENY JIA PDT
+E190	ArkiaIsraeliAirlines	AIZ
+E190	Azerbaijan	AHY
+E190	BritishAirways	BAW SHT CFE EFW
+E190	BulgariaAir	LZB
+E190	ChinaSouthern	CSN
+E190	EasternAirways	EZE
+E190	Finnair	FIN
+E190	Helvetic	OAW
+E190	JetBlue	JBU
+E190	KenyaAirways	KQA
+E190	KLM	KLM KLC
+E190	LOT	LOT
+E190	Lufthansa	DLH CLH LHX
+E190	MandarinAirlines	MDA
+E190	RoyalAirMaroc	RAM RXP
+E190	TAP	TAP PGA
+E195	neutral	
+E195	AirEuropaExpress	OVA
+E195	AirDolomiti	DLA
+E195	ArkiaIsraeliAirlines	AIZ
+E195	Austrian	AUA
+E195	Belavia	BRU
+E195	LOT	LOT
+E195	Lufthansa	DLH CLH LHX
+E195	RoyalJordanian	RJA
+E195	TAP	TAP PGA
+E145	neutral	
+E145	AmericanEagle	ENY JIA PDT
+E145	Hop	HOP
+E145	Aeromexico	AMX SLI
+E145	AirFrance	AFR
+E145	American	AAL
+E145	BritishAirways	BAW SHT CFE EFW
+E145	Delta	DAL EDV
+E145	EasternAirways	EZE
+E145	LoganAir	LOG
+E145	United	UAL GJS UCA
+F100	neutral	
+F100	AirNiugini	ANG
+F100	Austrian	AUA
+F100	Helvetic	OAW
+F100	Qantas	QFA EFA NWK
+F100	VirginAustralia	VOZ
+F70	neutral	
+F70	AirNiugini	ANG
+F70	Austrian	AUA
+F70	KLM	KLM KLC
+MD11	neutral	
+MD11	LufthansaCargo	GEC
+MD11	FedEx	FDX
+MD11	UPS	UPS
+MD11	WesternGlobal	WGN
+SF34	neutral	
+SF34	LoganAir	LOG
+SF34	RegionalExpress	RXA
+SF34	WestJet	WJA WEN
+SB20	neutral	
+SB20	BritishAirways	BAW SHT CFE EFW
+SB20	EasternAirways	EZE

@@ -13,7 +13,7 @@ domain/  pure calculations, no Android
 | File | Role |
 | --- | --- |
 | `App.kt` | `RastoApp` and `Core`: the clients and the store shared by the interface and the background checks |
-| `MainActivity.kt` | The only activity. Receives `rasto://flight` links |
+| `MainActivity.kt` | The activity that hosts the Compose interface |
 | `Watch.kt` | The WorkManager job that checks upcoming flights and notifies about changes |
 | `Strings.kt` | The words in `res/values*` for code without a `Context`, and the locale that dates and numbers follow |
 | `domain/Geo.kt` | Great circles, distances and the night side of the Earth |
@@ -24,9 +24,13 @@ domain/  pure calculations, no Android
 | `data/Schedules.kt` | AeroDataBox (times, boards, punctuality) and Duffel (fares), with the user's keys |
 | `data/Weather.kt` | Observed weather, turbulence warnings, wind along a route, FAA notices and rain |
 | `data/Directory.kt` | The bundled airports, cities, airlines and routes, and the search over them |
-| `data/Store.kt` | Saved flights and settings, key encryption and the share link |
+| `data/Store.kt` | Saved flights, settings and key encryption |
 | `ui/AppModel.kt` | The state of every screen: navigation stack, live traffic, searches and flight extras |
-| `ui/Shell.kt` | The frame: map behind, sliding sheet and navigation bar; decides what the map draws on each page |
+| `ui/Shell.kt` | The frame: map behind, sliding sheet and navigation bar, or a rail and a side panel on wide windows; decides what the map draws on each page |
+| `ui/SheetMotion.kt` | Drag position and transitions between the expanded, middle and hidden positions |
+| `ui/Glass.kt` | Shared downsampled map blur for the panel, controls and permanent dock, with opaque tints on older devices |
+| `domain/Airframe.kt`, `data/Liveries.kt` | Which [bundled aircraft image](aircraft-images.md) fits a type and an airline |
+| `ui/AircraftImages.kt` | Draws the side views, and gives the map the textures of the liveries in view |
 | `ui/MapLayer.kt` | The MapLibre map: base style in Rasto's colours, layers, and movement between updates |
 | `ui/Trips.kt`, `Flight.kt`, `Search.kt`, `Explore.kt` | The screens |
 | `ui/Theme.kt`, `ui/Format.kt` | Colours, type, icons and shared components; how dates, durations and states read |
@@ -35,22 +39,24 @@ domain/  pure calculations, no Android
 
 Every request goes through `AppModel.load`, which moves a `Load` value from `Busy` to `Ok` or `Fail`. `LoadView` draws those states in the same way on every screen, so a source that is down shows a sentence and never an empty panel.
 
-Live traffic is polled only while the app is visible. Close up it asks adsb.lol, then adsb.fi if that fails; larger areas come from OpenSky, whose answer is reused for 90 seconds because anonymous access has a daily limit. Between answers `MapLayer` moves each aircraft along its heading at its speed.
+Live traffic is polled only while the app is visible. Close up it asks adsb.lol, then adsb.fi if that fails; larger areas come from OpenSky, whose answer is reused for 90 seconds because anonymous access has a daily limit. When an update fails, the map says why and keeps the last answer, dimmed, for up to 150 seconds; the answer for a close view is dropped at once if the map now shows a large area. Between answers `MapLayer` updates projected positions while the app is visible. At wide zoom levels it builds features for the visible area and a buffer around it, always keeping the selected aircraft.
 
 ## Where data lives
 
 | Store | Content |
 | --- | --- |
-| `rasto.json`, in the app's private files | Saved flights, notes, settings and the encrypted keys |
+| `rasto.json`, in the app's private files | Saved flights, notes, settings, the last map position, recent places and the encrypted keys |
 | Android Keystore | The AES key that encrypts the service keys |
 | HTTP cache | Recent answers of the data sources |
-| `assets/` | Airports, cities, airlines and routes, updated with each release |
+| `assets/` | Airports, cities, airlines, routes and aircraft images, updated with each release |
 
 Nothing is copied by Android's backup: the encrypted keys could not be read on another phone.
 
 ## The bundled data
 
 `tools/build_data.py` writes `airports.tsv`, `airlines.tsv` and `routes.bin` from open databases. `cities.tsv` is written by hand: it groups the airports of a city, corrects the city of airports registered under a smaller town, and gives each name in English and Portuguese. Search accepts names in both languages, whatever the language of the app.
+
+`tools/build_liveries.py` draws the [aircraft images](aircraft-images.md) from FlightGear's models.
 
 ## Tests
 

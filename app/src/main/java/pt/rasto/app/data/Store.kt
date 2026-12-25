@@ -1,7 +1,6 @@
 package pt.rasto.app.data
 
 import android.content.Context
-import android.net.Uri
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -9,7 +8,6 @@ import android.util.Base64
 import java.io.File
 import java.security.KeyStore
 import java.time.YearMonth
-import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -19,20 +17,30 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import pt.rasto.app.R
-import pt.rasto.app.Strings
+import kotlinx.serialization.Transient
+
+/** Where the map was left. */
+@Serializable data class MapSpot(val lat: Double, val lon: Double, val zoom: Double)
+
+/** A place chosen before, by its airports: its name depends on the language. */
+@Serializable data class RecentPlace(val label: String, val icao: List<String>)
 
 @Serializable
 data class Saved(
-    val flights: List<SavedFlight> = emptyList(),
+    @SerialName("flights") internal val records: List<SavedFlight> = emptyList(),
     val filter: RadarFilter = RadarFilter(),
     val secrets: Map<String, String> = emptyMap(),
     val unitsMonth: String = "",
     val units: Int = 0,
-    val displayName: String = "",
     val notify: Boolean = false,
-)
+    val map: MapSpot? = null,
+    val recent: List<RecentPlace> = emptyList(),
+) {
+    // Preserve imported records from older installs, but exclude them from trips and alerts.
+    @Transient val flights = records.filter { it.legacyOwner == null }
+}
 
 /**
  * Everything the user saves lives in a private file of the app; keys are encrypted with the Android
@@ -44,7 +52,10 @@ class Store(context: Context, scope: CoroutineScope) {
     val data: StateFlow<Saved> = state
 
     init {
-        scope.launch(Dispatchers.IO) { state.drop(1).collect { write(it) } }
+        // Subscribe before the first edit can occur. Writes resume on the IO dispatcher.
+        scope.launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+            state.drop(1).collect { flush() }
+        }
     }
 
     private fun read(): Saved = runCatching {
@@ -52,8 +63,10 @@ class Store(context: Context, scope: CoroutineScope) {
     }
         .getOrDefault(Saved())
 
+    /** Read the latest state under the lock so an older pending write cannot undo a flush. */
     @Synchronized
-    private fun write(s: Saved) {
+    fun flush() {
+        val s = state.value
         val out = file.startWrite()
         try {
             out.write(json.encodeToString(Saved.serializer(), s).encodeToByteArray())
@@ -66,16 +79,13 @@ class Store(context: Context, scope: CoroutineScope) {
 
     fun edit(change: (Saved) -> Saved) = state.update(change)
 
-    /** Writes now, without waiting for the collector. For when the process may end right after. */
-    fun flush() = write(state.value)
-
-    fun put(f: SavedFlight) = edit { s -> s.copy(flights = s.flights.filter { it.id != f.id } + f) }
+    fun put(f: SavedFlight) = edit { s -> s.copy(records = s.records.filter { it.id != f.id } + f) }
 
     fun change(id: String, by: (SavedFlight) -> SavedFlight) = edit { s ->
-        s.copy(flights = s.flights.map { if (it.id == id) by(it) else it })
+        s.copy(records = s.records.map { if (it.id == id) by(it) else it })
     }
 
-    fun remove(id: String) = edit { s -> s.copy(flights = s.flights.filter { it.id != id }) }
+    fun remove(id: String) = edit { s -> s.copy(records = s.records.filter { it.id != id }) }
 
     fun secret(name: String): String? =
         state.value.secrets[name]?.let { runCatching { Vault.open(it) }.getOrNull() }
@@ -128,54 +138,5 @@ private object Vault {
         val c = Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, b, 0, 12))
         return c.doFinal(b, 12, b.size - 12).decodeToString()
-    }
-}
-
-/**
- * Sharing without a server: the whole flight travels inside the code. The booking code, seat and
- * notes are never included.
- */
-object Share {
-    fun link(f: SavedFlight, who: String): String =
-        Uri.Builder()
-            .scheme("rasto")
-            .authority("flight")
-            .appendQueryParameter("number", f.number)
-            .appendQueryParameter("date", f.date)
-            .appendQueryParameter("from", f.from)
-            .appendQueryParameter("to", f.to)
-            .apply {
-                f.depUtc?.let { appendQueryParameter("departs", "$it") }
-                f.arrUtc?.let { appendQueryParameter("arrives", "$it") }
-                if (f.airlineName.isNotBlank()) appendQueryParameter("airline", f.airlineName)
-                if (who.isNotBlank()) appendQueryParameter("who", who)
-            }
-            .build()
-            .toString()
-
-    fun read(text: String, dir: Directory): SavedFlight? {
-        val u = Regex("rasto://flight\\?\\S+").find(text)?.value?.let(Uri::parse) ?: return null
-        val from = dir.airport(u.getQueryParameter("from")) ?: return null
-        val to = dir.airport(u.getQueryParameter("to")) ?: return null
-        val date =
-            u.getQueryParameter("date")?.takeIf {
-                runCatching { java.time.LocalDate.parse(it) }.isSuccess
-            } ?: return null
-        val number =
-            pt.rasto.app.domain.FlightNumber.parse(u.getQueryParameter("number").orEmpty())
-                ?: return null
-        return SavedFlight(
-            UUID.randomUUID().toString(),
-            number.toString(),
-            number.airline.takeIf { it.length == 2 }.orEmpty(),
-            u.getQueryParameter("airline").orEmpty().take(60),
-            from.icao,
-            to.icao,
-            date,
-            u.getQueryParameter("departs")?.toLongOrNull(),
-            u.getQueryParameter("arrives")?.toLongOrNull(),
-            friend =
-                u.getQueryParameter("who").orEmpty().take(40).ifBlank { Strings[R.string.friend] },
-        )
     }
 }

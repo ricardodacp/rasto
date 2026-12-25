@@ -51,6 +51,15 @@ class LiveServicesTest {
     }
 
     @Test
+    fun `route of a callsign padded with zeros`() = runBlocking {
+        val r = live.route("EVA088")!!
+        println("EVA088 ${r.iataNumber} ${r.from?.iata}-${r.to?.iata}")
+        assertEquals("EVA", r.airline!!.icao)
+        assertNotNull(r.from)
+        assertNotNull(r.to)
+    }
+
+    @Test
     fun airports() = runBlocking {
         val s = weather.airportStatuses()
         println(s.groupingBy { it.severity }.eachCount())
