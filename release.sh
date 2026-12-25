@@ -16,7 +16,7 @@ root=$(pwd)
 
 # SHA-256 of the release certificate, in lower case and without colons. Fill it in when the key
 # is created and never change it: installs only update with the certificate they came with.
-EXPECTED_CERT=
+EXPECTED_CERT=ca4e1bd5eab71b96891498b97cc00ce85752e9217fb8fb4596b7c66a27a769f1
 
 fail() { echo "release: $*" >&2; exit 1; }
 
