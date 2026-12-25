@@ -1,16 +1,13 @@
 package pt.rasto.app.ui
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.RectF
-import android.util.DisplayMetrics
 import android.view.Gravity
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -88,6 +85,7 @@ fun MapLayer(
     aim: Aim?,
     bottomInset: Int,
     hubs: List<Airport>,
+    liveries: Liveries,
     modifier: Modifier = Modifier,
     onView: (View) -> Unit,
     onAircraft: (String) -> Unit,
@@ -95,7 +93,6 @@ fun MapLayer(
     onTrouble: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val density = LocalDensity.current
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -148,16 +145,8 @@ fun MapLayer(
     }
 
     LaunchedEffect(view) {
-        // Decode the four fixed-size textures once, off the UI thread, independent of traffic.
-        val images =
-            withContext(Dispatchers.Default) {
-                RadarImage.entries.associateWith { image ->
-                    BitmapFactory.decodeResource(resources, image.asset).apply {
-                        // MapLibre uses bitmap density to convert the texture width to 64 dp.
-                        this.density = DisplayMetrics.DENSITY_DEFAULT * width / 64
-                    }
-                }
-            }
+        // Decode the generic textures once, off the UI thread, independent of traffic.
+        val images = withContext(Dispatchers.Default) { RadarTextures(context).generic() }
         view.getMapAsync { m ->
             map = m
             val d = density.density
@@ -272,6 +261,7 @@ fun MapLayer(
 
     // Between updates, each aircraft moves on by its speed and heading.
     val region = if (scene.moving) null else viewport
+    val textures = remember(style) { RadarTextures(context) }
     LaunchedEffect(style, scene.aircraft, scene.moving, scene.selected, region, active) {
         if (!active) return@LaunchedEffect
         val s = style ?: return@LaunchedEffect
@@ -282,6 +272,18 @@ fun MapLayer(
                 if (region == null) scene.aircraft
                 else scene.aircraft.filter { it.hex == scene.selected || region.nearby(it.pos) }
             }
+        val worn =
+            withContext(Dispatchers.Default) {
+                aircraft
+                    .mapNotNull { a ->
+                        liveries.of(a.type, Liveries.operator(a.callsign))?.let { a.hex to it }
+                    }
+                    .toMap()
+            }
+        val wanted = worn.values.toSet()
+        val new = withContext(Dispatchers.Default) { textures.missing(wanted) }
+        if (s !== style || !s.isFullyLoaded) return@LaunchedEffect
+        textures.show(s, new, wanted)
         while (isActive) {
             val data =
                 withContext(Dispatchers.Default) {
@@ -300,7 +302,10 @@ fun MapLayer(
                                 else a.pos
                             Feature.fromGeometry(pos.point()).apply {
                                 addStringProperty("hex", a.hex)
-                                addStringProperty("image", RadarImage.forType(a.type).name)
+                                addStringProperty(
+                                    "image",
+                                    worn[a.hex]?.name ?: RadarImage.forType(a.type).name,
+                                )
                                 addNumberProperty("track", a.track ?: 0.0)
                                 addStringProperty("label", a.callsign)
                                 addStringProperty(
@@ -468,7 +473,7 @@ private fun MapLibreMap.report(to: (View) -> Unit) {
 }
 
 /** Gives the base map Rasto's colours and creates the app's layers. */
-private fun dress(s: Style, images: Map<RadarImage, Bitmap>) {
+private fun dress(s: Style, images: Map<String, Bitmap>) {
     s.layers.forEach { l ->
         when (l) {
             is BackgroundLayer -> l.setProperties(backgroundColor("#1D324B"))
@@ -509,7 +514,7 @@ private fun dress(s: Style, images: Map<RadarImage, Bitmap>) {
     listOf("night", "sigmets", "lines", "trail", "hubs", "dots", "ends", "aircraft").forEach {
         s.addSource(GeoJsonSource(it))
     }
-    images.forEach { (image, bitmap) -> s.addImage(image.name, bitmap) }
+    images.forEach { (name, bitmap) -> s.addImage(name, bitmap) }
     val font = textFont(arrayOf("Noto Sans Regular"))
     s.addLayer(
         FillLayer("night", "night")

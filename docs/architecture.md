@@ -29,7 +29,8 @@ domain/  pure calculations, no Android
 | `ui/Shell.kt` | The frame: map behind, sliding sheet and navigation bar; decides what the map draws on each page |
 | `ui/SheetMotion.kt` | Drag position and transitions between the expanded, middle and hidden positions |
 | `ui/Glass.kt` | Shared downsampled map blur for the panel, controls and permanent dock, with opaque tints on older devices |
-| `ui/AircraftImages.kt` | Maps aircraft to [bundled WebP profiles and radar textures](aircraft-images.md). The map shares four textures across flights |
+| `domain/Airframe.kt`, `data/Liveries.kt` | Which [bundled aircraft image](aircraft-images.md) fits a type and an airline |
+| `ui/AircraftImages.kt` | Draws the side views, and gives the map the textures of the liveries in view |
 | `ui/MapLayer.kt` | The MapLibre map: base style in Rasto's colours, layers, and movement between updates |
 | `ui/Trips.kt`, `Flight.kt`, `Search.kt`, `Explore.kt` | The screens |
 | `ui/Theme.kt`, `ui/Format.kt` | Colours, type, icons and shared components; how dates, durations and states read |
@@ -47,13 +48,15 @@ Live traffic is polled only while the app is visible. Close up it asks adsb.lol,
 | `rasto.json`, in the app's private files | Saved flights, notes, settings and the encrypted keys |
 | Android Keystore | The AES key that encrypts the service keys |
 | HTTP cache | Recent answers of the data sources |
-| `assets/` | Airports, cities, airlines and routes, updated with each release |
+| `assets/` | Airports, cities, airlines, routes and aircraft images, updated with each release |
 
 Nothing is copied by Android's backup: the encrypted keys could not be read on another phone.
 
 ## The bundled data
 
 `tools/build_data.py` writes `airports.tsv`, `airlines.tsv` and `routes.bin` from open databases. `cities.tsv` is written by hand: it groups the airports of a city, corrects the city of airports registered under a smaller town, and gives each name in English and Portuguese. Search accepts names in both languages, whatever the language of the app.
+
+`tools/build_liveries.py` draws the [aircraft images](aircraft-images.md) from FlightGear's models.
 
 ## Tests
 

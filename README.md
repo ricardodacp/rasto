@@ -7,7 +7,7 @@ The app is available in English and European Portuguese and follows the phone's 
 > **An independent project.** Rasto is not affiliated with any flight tracker, airline or data provider. It is not meant for air navigation: positions, times and the turbulence estimate can be late, incomplete or wrong.
 
 <p align="center">
-  <img src="docs/screenshots/map.png" width="200" alt="Live aircraft over Brittany with the flight panel open above the tabs">
+  <img src="docs/screenshots/map.png" width="200" alt="Live aircraft over London with the flight panel open above the tabs">
   <img src="docs/screenshots/trips.png" width="200" alt="Trips: a saved flight as a ticket, with its countdown">
   <img src="docs/screenshots/search.png" width="200" alt="Search: from, to, dates and the airlines that fly the route">
 </p>
@@ -15,6 +15,7 @@ The app is available in English and European Portuguese and follows the phone's 
 ## Features
 
 - **Live map**: aircraft moving in real time, with rain radar, official turbulence warnings, the night side of the Earth, and filters by altitude, airline and type.
+- **Real liveries**: airliners drawn as their own model in the colours of the airline that flies them.
 - **Aircraft and airports**: altitude, speed, route and altitude profile of each aircraft; observed weather, delays in the United States, flight boards and direct destinations of each airport.
 - **Trip search**: pick cities and dates and see seats on sale, direct flights on the day, the airlines that fly the route and connections with one stop.
 - **Your flights**: countdown, terminal, gate, baggage belt, delays, weather at both ends, notes and booking code.
@@ -44,6 +45,7 @@ The [user guide](docs/user-guide.md) explains each feature and where to find it.
 | Forecast wind | [Open-Meteo](https://open-meteo.com/) | No |
 | Delays in the United States | [FAA NAS Status](https://nasstatus.faa.gov/) | No |
 | Rain | [RainViewer](https://www.rainviewer.com/) | No |
+| Aircraft models and liveries | [FlightGear](https://www.flightgear.org/), bundled | No |
 | Map | [OpenFreeMap](https://openfreemap.org/), with data from OpenStreetMap | No |
 | Schedules, gates, punctuality | [AeroDataBox](https://rapid.aerodatabox.com/) through RapidAPI | Yours |
 | Fares and seats on sale | [Duffel](https://duffel.com/) | Yours |
@@ -81,10 +83,11 @@ app/
     java/pt/rasto/app/         app code: ui/, data/ and domain/ (see docs/architecture.md)
     res/values*/               strings (English in values/, Portuguese in values-pt/)
     res/xml/                   language list and backup rules
-    assets/                    bundled airports, cities, airlines and routes
+    assets/                    bundled airports, cities, airlines, routes and aircraft images
   src/test/                    unit, screen and translation tests
 docs/                          user guide, architecture, ADRs and screenshots
 tools/build_data.py            builds the bundled data from open sources
+tools/build_liveries.py        draws the aircraft images from FlightGear's models
 release.sh                     builds, checks and publishes a signed release
 ```
 
@@ -110,4 +113,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for building, branches, commit messages, 
 
 ## License
 
-[GNU General Public License v3.0 or later](LICENSE). The bundled time zones come from [mwgg/Airports](LICENSES/mwgg-airports-MIT.txt), under the MIT License; the airports from OurAirports are in the public domain, and the airlines and routes from Virtual Radar Server are CC0.
+[GNU General Public License v3.0 or later](LICENSE). The bundled time zones come from [mwgg/Airports](LICENSES/mwgg-airports-MIT.txt), under the MIT License; the airports from OurAirports are in the public domain, and the airlines and routes from Virtual Radar Server are CC0. The aircraft images are rendered from [FlightGear](docs/aircraft-images.md#source-and-licence)'s models, under the [GNU General Public License, version 2](LICENSES/flightgear-GPL-2.0.txt). Airline names, logos and liveries belong to their owners.

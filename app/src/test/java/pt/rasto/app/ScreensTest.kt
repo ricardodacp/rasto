@@ -165,7 +165,7 @@ class ScreensTest {
         assertEquals(RadarImage.Heavy, RadarImage.forType("B744"))
         assertEquals(RadarImage.Prop, RadarImage.forType("AT76"))
         for ((type, _) in Cabin.all) {
-            assertNotNull(app.getDrawable(Cabin.of(type)!!.profile()))
+            assertNotNull(type, app.core.liveries.of(type))
         }
     }
 
@@ -190,9 +190,17 @@ class ScreensTest {
                 m.open(Page.Flight("t1"))
             },
         ) {
+            val picture =
+                hasContentDescription(
+                    "Side view of the Airbus A320neo in the livery of British Airways"
+                )
             rule.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
+            // The airline is looked up in the background.
+            waitFor { rule.onAllNodes(picture).fetchSemanticsNodes().isNotEmpty() }
+            rule.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
+            rule.onNode(picture).assertIsDisplayed()
             rule
-                .onNodeWithContentDescription("Illustrative side view for the Airbus A320neo")
+                .onNodeWithText("Drawn as the Airbus A320, the closest model available.")
                 .assertIsDisplayed()
             rule.onNode(hasText("Trips") and isSelected()).assertIsDisplayed()
         }

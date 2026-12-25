@@ -1,23 +1,47 @@
 # Aircraft images
 
-The aircraft in Rasto are illustrative renders. They show a representative airframe for each family in an unbranded livery. A flight's registration and operator come from the flight data, independently of these images.
+Rasto draws each airliner as its own model in the livery of the airline that flies it: from the side in the aircraft card, and from above on the map. The images are bundled in `app/src/main/assets/liveries/`, so no image service is called at runtime.
 
-The built-in Imagegen tool generated four transparent sheets. The app bundles the individual images as WebP files in `app/src/main/res/drawable-nodpi/`. Each profile is 1,000 pixels wide and each map texture is 192 pixels square. `ui/AircraftImages.kt` selects the image. No image service is called at runtime.
+| Path | Content |
+| --- | --- |
+| `side/MODEL-LIVERY.webp` | Side view, 1,000 pixels wide |
+| `top/MODEL-LIVERY.webp` | Map texture, 192 pixels square, nose up |
+| `index.tsv` | One line per pair: the model, the livery and the ICAO codes of the airlines that wear it |
 
-## Generation prompts
+There are 48 models. Each has a `neutral` livery in white.
 
-### Radar textures
+## How an image is chosen
+
+1. **Type**: the ICAO type that the aircraft transmits or, for a saved flight, the one registered for its registration. Until an aircraft is assigned, the type that the airline announced or that was chosen by hand.
+2. **Airline**: the one in the callsign, then the registered operator and then the one that sold the flight. A regional airline that flies for several brands has no livery of its own, so the last step finds the right one.
+3. **Model**: `domain/Airframe.kt` lists the model of each type and its closest relatives. The livery is looked up in that order, and the card says when the drawing is not of the exact type.
+
+The A320neo family, the 737 MAX, the A330neo, the A350-1000 and the 787-10, among others, have no model of their own and use the closest one. An aircraft without a known livery is drawn in neutral white, and the card says so.
+
+OpenSky sends no aircraft type. Over large areas an aircraft shows its livery only if it was seen up close or opened before; the others use the generic textures below, as do types without a model, such as light aircraft and business jets.
+
+A livery shows how the airline paints its fleet, not one particular aircraft: the registration painted on it, special schemes and recent changes of brand may differ from the real one.
+
+## Source and licence
+
+The images are rendered from the models and textures of [FlightGear](https://www.flightgear.org/)'s AI traffic, in `AI/Aircraft` of [fgdata](https://gitlab.com/flightgear/fgdata) at commit `ce3e2488fc2bbf32314c49a7f763f2543cd1f35c`. Their files credit Brett Harrison, Ian (Yves) Tolosa, Innis Cunningham, Erik Hofman and Camil Valiquette, among others.
+
+fgdata is distributed under the [GNU General Public License, version 2](../LICENSES/flightgear-GPL-2.0.txt). FlightGear encourages contributors to allow later versions too, but the individual files do not say whether they do.
+
+Airline names, logos and liveries are trademarks of their owners. They only identify who flies each aircraft.
+
+## Building the images
+
+`tools/build_liveries.py` needs Python with NumPy and Pillow, and a checkout of fgdata:
+
+```sh
+python3 -I tools/build_liveries.py /path/to/fgdata
+```
+
+It draws only what is missing, so delete the images that must change first. Its tables say which file each model uses and which airlines wear each livery. Liveries of airlines that closed or changed their brand are left out. `DataTest` checks that the index and the images agree.
+
+## Generic map textures
+
+The built-in Imagegen tool generated these four, in `app/src/main/res/drawable-nodpi/`, from this prompt:
 
 > Use case: product-mockup. Make one square photographic aircraft sprite atlas on a truly TRANSPARENT background (RGBA), for a flight tracker app. Ultra-realistic commercial airliner product photographs isolated as clean cutouts, sharp focus, soft daylight illuminating pearl white fuselages, reflective silver metallic wings with panel details, small dark passenger windows, dark glossy cockpit glass, and tasteful unbranded deep midnight navy tails with a single swept amber stripe and amber winglets. Gear fully retracted in cruise. No floor, no shadows outside the planes, no text, no airline names, no registration numbers, logos or borders. Preserve empty transparent gaps, keep every aircraft completely within frame. Exact 2 by 2 square grid. Four different aircraft viewed from DIRECTLY VERTICALLY OVERHEAD at 90 degrees, perfectly orthographic dorsal plan view. Every single nose points vertically UP to twelve o'clock, tails at bottom, wings symmetrical left and right. Each plane fills about 88% of its own quadrant, completely isolated. Top left Airbus A320neo, top right Boeing 747 four-engine jumbo jet, bottom left ATR 72 twin turboprop, bottom right a small Cessna 172 single propeller light aircraft. No separator lines or frames.
-
-### A320, 737, A350 and 787 profiles
-
-> Use case: product-mockup. Make one square photographic aircraft sprite atlas on a truly TRANSPARENT background (RGBA), for a flight tracker app. Ultra-realistic commercial airliner product photographs isolated as clean cutouts, sharp focus, soft daylight illuminating pearl white fuselages, reflective silver metallic wings with panel details, small dark passenger windows, dark glossy cockpit glass, and tasteful unbranded deep midnight navy tails with a single swept amber stripe and amber winglets. Gear fully retracted in cruise. No floor, no shadows outside the planes, no text, no airline names, no registration numbers, logos or borders. Preserve empty transparent gaps, keep every aircraft completely within frame. Stack FOUR independent left-facing aircraft vertically in four rows of equal height. Exactly one airplane per row, evenly spaced and perfectly horizontal, full length exact port side profiles (nose to left, tail right), no perspective. Each is centered in its own quarter with ample transparent padding between. Maximize detail at high resolution. From top to bottom: 1. Airbus A320neo twin-engine narrowbody. 2. Boeing 737-800 with tall blended winglets. 3. Long modern Airbus A350-900 with black cockpit mask, long curved wingtips. 4. Boeing 787-9 Dreamliner with large scalloped nacelles and swept wings.
-
-### A380, 747, turboprop and regional profiles
-
-> Use case: product-mockup. Make one square photographic aircraft sprite atlas on a truly TRANSPARENT background (RGBA), for a flight tracker app. Ultra-realistic commercial airliner product photographs isolated as clean cutouts, sharp focus, soft daylight illuminating pearl white fuselages, reflective silver metallic wings with panel details, small dark passenger windows, dark glossy cockpit glass, and tasteful unbranded deep midnight navy tails with a single swept amber stripe and amber winglets. Gear fully retracted in cruise. No floor, no shadows outside the planes, no text, no airline names, no registration numbers, logos or borders. Preserve empty transparent gaps, keep every aircraft completely within frame. Stack FOUR independent left-facing aircraft vertically in four rows of equal height. Exactly one airplane per row, evenly spaced and perfectly horizontal, full length exact port side profiles (nose to left, tail right), no perspective. Each is centered in its own quarter with ample transparent padding between. Maximize detail at high resolution. From top to bottom: 1. Double-decker Airbus A380, two full rows of windows and four engines. 2. Boeing 747-400 with short raised upper deck hump at front and four engines. 3. ATR 72 high-wing regional twin turboprop with large propellers and T-tail. 4. Bombardier CRJ900 long thin regional jet with two rear-mounted jet engines and T-tail.
-
-### A340, 777, A330 and E190 profiles
-
-> Use case: product-mockup. Make one square photographic aircraft sprite atlas on a truly TRANSPARENT background (RGBA), for a flight tracker app. Ultra-realistic commercial airliner product photographs isolated as clean cutouts, sharp focus, soft daylight illuminating pearl white fuselages, reflective silver metallic wings with panel details, small dark passenger windows, dark glossy cockpit glass, and tasteful unbranded deep midnight navy tails with a single swept amber stripe and amber winglets. Gear fully retracted in cruise. No floor, no shadows outside the planes, no text, no airline names, no registration numbers, logos or borders. Preserve empty transparent gaps, keep every aircraft completely within frame. Stack FOUR independent left-facing aircraft vertically in four rows of equal height. Exactly one airplane per row, evenly spaced and perfectly horizontal, full length exact port side profiles (nose to left, tail right), no perspective. Each is centered in its own quarter with ample transparent padding between. Maximize detail at high resolution. From top to bottom: 1. Airbus A340-300 single deck long tube with four engines, two visible under near wing, NO hump. 2. Boeing 777-300ER, giant GE90 engines, extended straight swept wingtips. 3. Airbus A330-300 with angled winglets. 4. Embraer E190 small Brazilian regional jet with swept-back low wings and two underwing engines.

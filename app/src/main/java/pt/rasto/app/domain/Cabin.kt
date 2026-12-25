@@ -106,6 +106,21 @@ data class Cabin(
 
         fun of(icaoType: String?) = types[icaoType?.uppercase()]
 
+        /** The cabin of the type or, when Rasto does not have it, of a very close relative. */
+        fun like(icaoType: String?) = of(icaoType) ?: of(relatives[icaoType?.uppercase()])
+
+        private val relatives =
+            mapOf(
+                "A338" to "A332",
+                "AT45" to "AT76",
+                "B748" to "B744",
+                "B753" to "B752",
+                "B764" to "B763",
+                "CRJ2" to "CRJ9",
+                "CRJ7" to "CRJ9",
+                "CRJX" to "CRJ9",
+            )
+
         /**
          * Turns descriptions such as "Airbus A320 NEO" or "Boeing 737-800" into the ICAO type code.
          */
@@ -120,8 +135,9 @@ data class Cabin(
                 "A319" in s -> if (neo) "A19N" else "A319"
                 "A320" in s -> if (neo) "A20N" else "A320"
                 "A321" in s -> if (neo) "A21N" else "A321"
-                "A330900" in s || ("A330" in s && neo) -> "A339"
+                "A330900" in s || ("A330" in s && neo && "A330800" !in s) -> "A339"
                 "A330300" in s -> "A333"
+                "A330800" in s -> "A338"
                 "A330" in s -> "A332"
                 "A340" in s -> "A343"
                 "A3501000" in s -> "A35K"
@@ -132,21 +148,29 @@ data class Cabin(
                 "737900" in s -> "B739"
                 "737800" in s -> "B738"
                 "737700" in s || "737" in s -> "B737"
+                "757300" in s -> "B753"
                 "757" in s -> "B752"
+                "767400" in s -> "B764"
                 "767" in s -> "B763"
                 "78710" in s -> "B78X"
                 "7879" in s -> "B789"
                 "787" in s -> "B788"
                 "777300" in s -> "B77W"
                 "777" in s -> "B772"
+                "7478" in s -> "B748"
                 "747" in s -> "B744"
                 "195E2" in s || "E295" in s -> "E295"
                 "190E2" in s || "E290" in s -> "E290"
+                "E145" in s || "ERJ145" in s || "EMBRAER145" in s -> "E145"
                 "195" in s -> "E195"
                 "190" in s -> "E190"
                 "175" in s -> "E75L"
                 "170" in s -> "E170"
+                "CRJ1000" in s -> "CRJX"
+                "CRJ700" in s -> "CRJ7"
+                "CRJ200" in s -> "CRJ2"
                 "CRJ" in s -> "CRJ9"
+                "ATR42" in s -> "AT45"
                 "ATR" in s -> "AT76"
                 "Q400" in s || "DASH8" in s || "DHC8" in s -> "DH8D"
                 else -> null

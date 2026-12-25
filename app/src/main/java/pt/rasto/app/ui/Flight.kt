@@ -189,8 +189,8 @@ fun FlightScreen(m: AppModel, id: String) {
                 }
             }
             if (f.checkedAt == null) item { TicketData(m, f, a, b) }
-            item { AircraftCard(f, x) }
-            item { CabinCard(f) }
+            item { AircraftCard(m, f, x) }
+            item { CabinCard(f, x) }
             item { TurbulenceCard(m, f, a, b, x) }
             item { WhereCard(m, f, x) }
             item { PunctualityCard(m, f, x) }
@@ -342,7 +342,7 @@ private fun TicketData(m: AppModel, f: SavedFlight, a: Airport, b: Airport) =
         }
         Box {
             QuietButton(
-                Cabin.of(f.aircraftType)?.name ?: Strings[R.string.pick_aircraft],
+                Airframe.name(f.aircraftType) ?: Strings[R.string.pick_aircraft],
                 Modifier.fillMaxWidth(),
                 Ico.plane,
             ) {
@@ -404,10 +404,11 @@ private fun TimeButton(
 }
 
 @Composable
-private fun AircraftCard(f: SavedFlight, x: FlightExtras) =
+private fun AircraftCard(m: AppModel, f: SavedFlight, x: FlightExtras) =
     Panel(icon = Ico.plane, title = Strings[R.string.aircraft]) {
-        val cabin = Cabin.of(f.aircraftType) ?: Cabin.of(x.info.value?.icaoType)
-        if (cabin == null && f.aircraftType == null) {
+        val info = x.infoFor(f)
+        val type = x.typeOf(f)
+        if (type == null) {
             Text(
                 Strings[R.string.aircraft_pending],
                 style = Type.body,
@@ -415,22 +416,32 @@ private fun AircraftCard(f: SavedFlight, x: FlightExtras) =
             )
             return@Panel
         }
-        Text(cabin?.name ?: f.aircraftType!!, style = Type.title)
-        if (cabin != null) SideView(cabin)
+        val name = Airframe.name(type) ?: info?.model ?: type
+        Text(name, style = Type.title)
+        // Null while it is looked up, so that the neutral livery does not flash first.
+        val seller by
+            produceState<String?>(null, f.airlineIata) {
+                value = m.dir.airlineByIata(f.airlineIata)?.icao.orEmpty()
+            }
+        seller?.let { icao ->
+            m.liveries.of(type, Liveries.operator(f.callsign), info?.operator, icao)?.let {
+                SideView(it, name, m.dir.airline(it.airline)?.name)
+            }
+        }
         Row {
             Fact(
                 Strings[R.string.registration],
                 f.reg ?: Strings[R.string.not_assigned],
                 Modifier.weight(1f),
             )
-            x.info.value?.owner?.let { Fact(Strings[R.string.operator], it, Modifier.weight(1f)) }
+            info?.owner?.let { Fact(Strings[R.string.operator], it, Modifier.weight(1f)) }
         }
     }
 
 @Composable
-private fun CabinCard(f: SavedFlight) =
+private fun CabinCard(f: SavedFlight, x: FlightExtras) =
     Panel(icon = Ico.seat, title = Strings[R.string.seats]) {
-        val c = Cabin.of(f.aircraftType)
+        val c = Cabin.like(x.typeOf(f))
         if (c == null) {
             Text(
                 Strings[R.string.cabin_pending],

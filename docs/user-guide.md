@@ -24,7 +24,9 @@ Move and zoom the map to see the aircraft flying there. Zoomed in, positions ref
 - Tap an airport for its page: local time, observed weather, FAA notices in the United States, the flight board (with a key) and the direct destinations known from there.
 - The buttons on the map turn on the **rain radar**, the **turbulence warnings** in force, the **night** shading and the **radar filters**.
 
-**Radar filters** hide aircraft by altitude, airline, type or being on the ground. The screen says how many aircraft match. When the source supplies a type, the map can distinguish light aircraft, twin turboprops and four-engine jets. Other or unknown types use a generic jet. Aircraft images are representative and use a neutral livery.
+**Radar filters** hide aircraft by altitude, airline, type or being on the ground. The screen says how many aircraft match.
+
+Zoomed in, each airliner is drawn as its own model in the livery of its airline. The aircraft page shows it from the side, and says when it had to use the closest model or neutral colours. Over large areas the source does not send the aircraft type, so most aircraft look the same until you zoom in. The liveries are illustrations: a special scheme or a recent change of brand may not appear.
 
 ## Search for a trip
 

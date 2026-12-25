@@ -117,6 +117,7 @@ fun Shell(m: AppModel) {
             m.aim,
             bottom,
             hubs,
+            m.liveries,
             Modifier.fillMaxSize(),
             m::moved,
             { h -> m.traffic?.aircraft?.firstOrNull { it.hex == h }?.let(m::select) },

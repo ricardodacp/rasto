@@ -3,10 +3,13 @@ package pt.rasto.app.data
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import pt.rasto.app.domain.Bounds
 import pt.rasto.app.domain.Geo
@@ -21,6 +24,9 @@ class Live(private val dir: Directory) {
     private var worldAt = Instant.EPOCH
     private val routes = HashMap<String, CallsignRoute?>()
 
+    /** The type of each aircraft seen up close. OpenSky does not send it. */
+    private val types = ConcurrentHashMap<String, String>()
+
     suspend fun inView(center: LatLon, bounds: Bounds): LiveResult {
         val radiusNm = Geo.distanceKm(center, LatLon(bounds.north, bounds.east)) / Geo.KM_PER_NM
         if (radiusNm <= 250) {
@@ -31,7 +37,11 @@ class Live(private val dir: Directory) {
                 )
             }
                 .onSuccess {
-                    return LiveResult(it["ac"].list.mapNotNull(::readsb), "adsb.lol", false)
+                    return LiveResult(
+                        remember(it["ac"].list.mapNotNull(::readsb)),
+                        "adsb.lol",
+                        false,
+                    )
                 }
             currentCoroutineContext().ensureActive()
             runCatching {
@@ -40,12 +50,24 @@ class Live(private val dir: Directory) {
                 )
             }
                 .onSuccess {
-                    return LiveResult(it["aircraft"].list.mapNotNull(::readsb), "adsb.fi", false)
+                    return LiveResult(
+                        remember(it["aircraft"].list.mapNotNull(::readsb)),
+                        "adsb.fi",
+                        false,
+                    )
                 }
         }
         currentCoroutineContext().ensureActive()
-        return world()
+        val all = world()
+        return withContext(Dispatchers.Default) { all.copy(aircraft = all.aircraft.map(::typed)) }
     }
+
+    internal fun remember(seen: List<LiveAircraft>) = seen.onEach { a ->
+        a.type?.let { types[a.hex.lowercase()] = it }
+    }
+
+    internal fun typed(a: LiveAircraft): LiveAircraft =
+        if (a.type != null) a else types[a.hex.lowercase()]?.let { a.copy(type = it) } ?: a
 
     /** Anonymous OpenSky access has a daily limit, so the world view refreshes only every 90 s. */
     suspend fun world(): LiveResult = worldLock.withLock {
@@ -69,6 +91,7 @@ class Live(private val dir: Directory) {
         Http.json("https://api.adsb.lol/v2/$kind/${value.trim().replace(" ", "")}")["ac"]
             .list
             .mapNotNull(::readsb)
+            .let(::remember)
 
     suspend fun trail(hex: String): Trail? {
         val path =
@@ -122,6 +145,9 @@ class Live(private val dir: Directory) {
                 if (e.code == 404) null else throw e
             }
         return a?.let {
+            it["icao_type"].str?.let { t ->
+                it["mode_s"].str?.let { h -> types[h.lowercase()] = t }
+            }
             AircraftInfo(
                 listOfNotNull(it["manufacturer"].str, it["type"].str).joinToString(" "),
                 it["icao_type"].str,
@@ -129,6 +155,7 @@ class Live(private val dir: Directory) {
                 it["mode_s"].str,
                 it["registered_owner"].str,
                 it["url_photo_thumbnail"].str,
+                it["registered_owner_operator_flag_code"].str,
             )
         }
     }

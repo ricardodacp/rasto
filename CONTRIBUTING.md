@@ -34,6 +34,8 @@ To add a language, declare its BCP 47 tag in `app/src/main/res/xml/locales_confi
 
 `tools/build_data.py` writes the airports, airlines and routes in `app/src/main/assets` from open data. Its first lines say which files to download. `cities.tsv` is edited by hand.
 
+`tools/build_liveries.py` draws the aircraft in `app/src/main/assets/liveries` from FlightGear's models. [docs/aircraft-images.md](docs/aircraft-images.md) explains how to add an airline or a model.
+
 ## Workflow (GitHub Flow)
 
 1. Open (or pick) an issue describing the change.

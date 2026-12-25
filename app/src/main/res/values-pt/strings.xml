@@ -100,6 +100,9 @@
     <string name="aircraft_pending">O tipo de avião aparece quando a companhia o atribuir.</string>
     <string name="operator">Operador</string>
     <string name="aircraft_profile">Perfil ilustrativo de %1$s</string>
+    <string name="aircraft_livery">Perfil de %1$s com a pintura da companhia %2$s</string>
+    <string name="aircraft_closest">Desenhado como %1$s, o modelo mais parecido disponível.</string>
+    <string name="aircraft_neutral">Cores neutras: não há imagem da pintura desta companhia.</string>
     <string name="seats">Lugares</string>
     <string name="cabin_pending">A disposição da cabina aparece quando se souber o avião.</string>
     <string name="seat_missing">O lugar %1$s não existe nesta disposição típica.</string>

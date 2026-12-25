@@ -82,6 +82,8 @@ data class AircraftInfo(
     val hex: String?,
     val owner: String?,
     val photo: String?,
+    /** ICAO code of the airline that flies it. */
+    val operator: String? = null,
 )
 
 data class Movement(

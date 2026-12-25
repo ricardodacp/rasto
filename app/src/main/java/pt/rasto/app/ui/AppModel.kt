@@ -75,11 +75,24 @@ class FlightExtras {
     var info by mutableStateOf<Load<AircraftInfo?>>(Load.Idle)
     var metars by mutableStateOf<Load<Map<String, Metar>>>(Load.Idle)
     var refresh by mutableStateOf<Load<Unit>>(Load.Idle)
+
+    /** The registry's answer, unless the airline has changed the aircraft since. */
+    fun infoFor(f: SavedFlight): AircraftInfo? =
+        info.value?.takeIf { f.reg != null && plain(it.reg) == plain(f.reg) }
+
+    /** What the assigned aircraft is or, until then, the type announced or chosen by hand. */
+    fun typeOf(f: SavedFlight): String? {
+        val registered = infoFor(f)?.icaoType
+        return registered?.takeIf { Airframe.name(it) != null } ?: f.aircraftType ?: registered
+    }
+
+    private fun plain(reg: String) = reg.filter(Char::isLetterOrDigit).uppercase()
 }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
     private val core = (app as RastoApp).core
     val dir = core.dir
+    val liveries = core.liveries
     val store = core.store
     private val live = core.live
     private val weather = core.weather
@@ -614,11 +627,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         if (soon && hasKey(AERO) && (f.checkedAt ?: 0) < Instant.now().epochSecond - 900)
             refresh(f).invokeOnCompletion {
                 viewModelScope.launch {
-                    store.data.value.flights.firstOrNull { it.id == f.id }?.let(::loadTurbulence)
+                    val new = store.data.value.flights.firstOrNull { it.id == f.id }
+                    new?.let(::loadTurbulence)
+                    if (new?.reg != f.reg) new?.let(::loadAircraft)
                 }
             }
         if (soon) locate(f)
-        f.reg?.let { r -> load("adsbdb", { x.info = it }) { live.aircraft(r) } }
+        loadAircraft(f)
+    }
+
+    /** What the registry knows about the aircraft assigned to this flight. */
+    private fun loadAircraft(f: SavedFlight) {
+        val r = f.reg ?: return
+        load("adsbdb", { extras(f.id).info = it }) { live.aircraft(r) }
     }
 
     fun loadTurbulence(f: SavedFlight) {

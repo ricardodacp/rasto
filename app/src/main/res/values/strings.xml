@@ -102,6 +102,9 @@
     <string name="aircraft_pending">The aircraft type appears when the airline assigns it.</string>
     <string name="operator">Operator</string>
     <string name="aircraft_profile">Illustrative side view for the %1$s</string>
+    <string name="aircraft_livery">Side view of the %1$s in the livery of %2$s</string>
+    <string name="aircraft_closest">Drawn as the %1$s, the closest model available.</string>
+    <string name="aircraft_neutral">Neutral colours: there is no picture of this airline’s livery.</string>
     <string name="seats">Seats</string>
     <string name="cabin_pending">The cabin layout appears when the aircraft is known.</string>
     <string name="seat_missing">Seat %1$s does not exist in this typical layout.</string>

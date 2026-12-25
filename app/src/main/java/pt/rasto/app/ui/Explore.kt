@@ -312,12 +312,21 @@ fun AircraftScreen(m: AppModel) {
             }
             item {
                 Panel(icon = Ico.plane, title = Strings[R.string.aircraft]) {
-                    val cabin = Cabin.of(a.type) ?: Cabin.of(i?.icaoType)
-                    Text(
-                        cabin?.name ?: i?.model ?: a.type ?: Strings[R.string.unknown_type],
-                        style = Type.title,
-                    )
-                    cabin?.let { SideView(it) }
+                    val name =
+                        Airframe.name(a.type)
+                            ?: Airframe.name(i?.icaoType)
+                            ?: i?.model
+                            ?: a.type
+                            ?: Strings[R.string.unknown_type]
+                    Text(name, style = Type.title)
+                    m.liveries
+                        .of(
+                            a.type ?: i?.icaoType,
+                            Liveries.operator(a.callsign),
+                            i?.operator,
+                            r?.airline?.icao,
+                        )
+                        ?.let { SideView(it, name, m.dir.airline(it.airline)?.name) }
                     Row {
                         Fact(
                             Strings[R.string.registration],

@@ -75,6 +75,12 @@ class DomainTest {
         assertEquals("B78X", Cabin.typeFromModel("Boeing 787-10"))
         assertEquals("B789", Cabin.typeFromModel("Boeing 787-9"))
         assertEquals("E195", Cabin.typeFromModel("Embraer 195"))
+        assertEquals("B748", Cabin.typeFromModel("Boeing 747-8"))
+        assertEquals("B744", Cabin.typeFromModel("Boeing 747-400"))
+        assertEquals("B753", Cabin.typeFromModel("Boeing 757-300"))
+        assertEquals("A338", Cabin.typeFromModel("Airbus A330-800 NEO"))
+        assertEquals("AT45", Cabin.typeFromModel("ATR 42-500"))
+        assertEquals("CRJ7", Cabin.typeFromModel("Bombardier CRJ700"))
     }
 
     @Test

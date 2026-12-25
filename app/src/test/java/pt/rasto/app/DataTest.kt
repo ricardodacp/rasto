@@ -42,6 +42,91 @@ class DataTest {
         }
     }
 
+    private val liveries = Liveries { File("src/main/assets/$it").inputStream() }
+
+    @Test
+    fun `every livery has its pictures and a known model and airline`() {
+        val files = File("src/main/assets/liveries")
+        val lines = File(files, "index.tsv").readLines().map { it.split('\t') }
+        for ((model, livery, _) in lines) {
+            for (view in listOf("side", "top")) {
+                assertTrue(
+                    "$view $model $livery",
+                    File(files, "$view/$model-$livery.webp").exists(),
+                )
+            }
+        }
+        assertEquals(Airframe.names.keys, lines.map { it[0] }.toSet())
+        assertEquals(Airframe.names.keys, lines.filter { it[1] == "neutral" }.map { it[0] }.toSet())
+        assertEquals(lines.size, File(files, "side").list()!!.size)
+        assertEquals(lines.size, File(files, "top").list()!!.size)
+        val codes = lines.flatMap { it[2].split(' ') }.filter(String::isNotEmpty).toSet()
+        assertTrue(codes.all { it.matches(Regex("[A-Z]{3}")) })
+        // Every type leads to pictures that exist.
+        for (type in Cabin.all.map { it.first } + Airframe.names.keys) {
+            assertTrue(type, Airframe.models(type).isNotEmpty())
+            assertTrue(type, Airframe.names.keys.containsAll(Airframe.models(type)))
+        }
+    }
+
+    @Test
+    fun `an aircraft wears the livery of who flies it on its own model or the closest`() {
+        val tap = liveries.of("A320", "TAP")!!
+        assertEquals("A320-TAP", tap.name)
+        assertTrue(tap.exact)
+        // The neo has no drawing of its own.
+        val neo = liveries.of("A20N", "TAP")!!
+        assertEquals("A320", neo.model)
+        assertFalse(neo.exact)
+        // A subsidiary, and a regional airline that flies for another one.
+        assertEquals("TAP", liveries.of("E190", "PGA")!!.name.substringAfter('-'))
+        assertEquals("DAL", liveries.of("E75L", "SKW", null, "DAL")!!.airline)
+        // Without a livery the model is still the right one.
+        val plain = liveries.of("B77W", "XXX", "")!!
+        assertEquals("B77W-neutral", plain.name)
+        assertNull(plain.airline)
+        assertTrue(plain.exact)
+        assertNull(liveries.of("C172", "TAP"))
+        assertNull(liveries.of(null, "TAP"))
+        assertEquals("TAP", Liveries.operator("TAP1234 "))
+        assertNull(Liveries.operator("CSTNG"))
+    }
+
+    @Test
+    fun `an aircraft seen up close keeps its type over large areas`() {
+        val live = Live(dir)
+        val near =
+            LiveAircraft(
+                "4951C7",
+                "TAP1",
+                null,
+                "A320",
+                LatLon(0.0, 0.0),
+                0,
+                false,
+                0.0,
+                0.0,
+                0,
+                null,
+            )
+        val far = near.copy(hex = "4951c7", type = null)
+        assertNull(live.typed(far).type)
+        live.remember(listOf(near))
+        assertEquals("A320", live.typed(far).type)
+        assertNull(live.typed(far.copy(hex = "abcdef")).type)
+    }
+
+    @Test
+    fun `the registry corrects the announced type until the aircraft changes`() {
+        val f = SavedFlight("1", "TP 1", from = "LPPT", to = "LPPR", date = "2026-12-30")
+        val x = FlightExtras()
+        val announced = f.copy(aircraftType = "A320", reg = "CS-TJA")
+        x.info = Load.Ok(AircraftInfo("Airbus A321", "A321", "CS-TJA", null, null, null, "TAP"))
+        assertEquals("A321", x.typeOf(announced))
+        assertEquals("A320", x.typeOf(announced.copy(reg = "CS-TNG")))
+        assertNull(x.typeOf(f))
+    }
+
     @Test
     fun `older imported flights stay on disk but are excluded from trips and alerts`() {
         val old =
