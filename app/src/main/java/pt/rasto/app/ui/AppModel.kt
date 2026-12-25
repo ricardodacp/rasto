@@ -19,8 +19,6 @@ import pt.rasto.app.domain.*
 sealed interface Page {
     data object Trips : Page
 
-    data object Friends : Page
-
     data object Explore : Page
 
     data object Logbook : Page
@@ -135,7 +133,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var airborne by mutableStateOf<Load<List<Pair<Airline, Int>>>>(Load.Idle)
         private set
 
-    var form by mutableStateOf(SearchForm())
+    private var currentForm by mutableStateOf(SearchForm())
+    var form: SearchForm
+        get() = currentForm
+        set(value) {
+            if (value == currentForm) return
+            currentForm = value
+            resetSearch()
+        }
+
     var known by mutableStateOf<Load<List<KnownRoute>>>(Load.Idle)
         private set
 
@@ -167,20 +173,24 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun extras(id: String) = extras.getOrPut(id) { FlightExtras() }
 
-    @Volatile var visible = true
+    private var trafficJob: Job? = null
+    private var requestedView: View? = null
+    var visible = true
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) view?.let { startTraffic(it, 0) } else trafficJob?.cancel()
+        }
+
     private var searchJob: Job? = null
+    private var timesJob: Job? = null
+    private var faresJob: Job? = null
 
     init {
         viewModelScope.launch(Dispatchers.Default) {
             dir.airports
             dir.airlines
             withContext(Dispatchers.Main) { ready = true }
-        }
-        viewModelScope.launch {
-            while (isActive) {
-                if (visible) pollTraffic()
-                delay(if (traffic?.wide != false) 20_000 else 7_000)
-            }
         }
     }
 
@@ -190,8 +200,22 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         leave()
     }
 
+    var panelRequest by mutableIntStateOf(0)
+        private set
+
     fun open(p: Page) {
-        if (page != p) stack = stack + p
+        if (page == p) {
+            panelRequest++
+            return
+        }
+        // Each live detail screen has a single data set. Never return to an old
+        // airport or aircraft with the details of the one selected afterwards.
+        stack =
+            when (p) {
+                is Page.Aircraft -> stack.filterNot { it is Page.Aircraft }
+                is Page.AirportInfo -> stack.filterNot { it is Page.AirportInfo }
+                else -> stack
+            } + p
     }
 
     fun back(): Boolean {
@@ -202,7 +226,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun leave() {
-        if (page !is Page.Aircraft) {
+        if (stack.none { it is Page.Aircraft }) {
             selected = null
             trail = null
         }
@@ -210,9 +234,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun hasKey(name: String) = store.data.value.secrets.containsKey(name)
 
-    private fun <T> load(source: String, set: (Load<T>) -> Unit, block: suspend () -> T): Job {
+    private fun <T> load(
+        source: String,
+        set: (Load<T>) -> Unit,
+        scope: CoroutineScope = viewModelScope,
+        block: suspend () -> T,
+    ): Job {
         set(Load.Busy)
-        return viewModelScope.launch {
+        return scope.launch {
             set(
                 try {
                     Load.Ok(block())
@@ -231,28 +260,43 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     // --- radar ---
     fun moved(v: View) {
-        val jump =
-            view?.let {
-                Geo.distanceKm(it.center, v.center) > 60 || kotlin.math.abs(it.zoom - v.zoom) > .8
-            } ?: true
         view = v
-        if (jump)
-            viewModelScope.launch {
-                delay(350)
-                if (view == v) pollTraffic()
-            }
+        val last = requestedView
+        if (
+            visible &&
+                (last == null ||
+                    Geo.distanceKm(last.center, v.center) > 60 ||
+                    kotlin.math.abs(last.zoom - v.zoom) > .8)
+        ) {
+            startTraffic(v, 300)
+        }
     }
 
-    private suspend fun pollTraffic() {
-        val v = view ?: return
+    // One poller for both camera changes and periodic updates. A superseded
+    // request cannot overwrite the result for a more recent viewport.
+    private fun startTraffic(initial: View, waitMs: Long) {
+        trafficJob?.cancel()
+        requestedView = initial
+        trafficJob = viewModelScope.launch {
+            delay(waitMs)
+            while (isActive && visible) {
+                val current = view ?: break
+                requestedView = current
+                pollTraffic(current)
+                delay(if (traffic?.wide != false) 20_000 else 7_000)
+            }
+        }
+    }
+
+    private suspend fun pollTraffic(v: View) {
         try {
-            val r = live.inView(v.center, v.bounds)
+            val r = withContext(Dispatchers.Default) { live.inView(v.center, v.bounds) }
             traffic = r
             trafficError = null
             selected?.let { s ->
                 val fresh =
-                    r.aircraft.firstOrNull { it.hex == s.hex && !r.wide }
-                        ?: if (r.wide) runCatching { live.byHex(s.hex) }.getOrNull() else null
+                    if (r.wide) runCatching { live.byHex(s.hex) }.getOrNull()
+                    else r.aircraft.firstOrNull { it.hex == s.hex }
                 if (fresh != null && selected?.hex == s.hex) {
                     selected = fresh
                     trail = trail?.let { t ->
@@ -273,6 +317,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun select(a: LiveAircraft) {
+        if (page == Page.Aircraft(a.hex)) {
+            panelRequest++
+            return
+        }
         selected = a
         trail = null
         open(Page.Aircraft(a.hex))
@@ -357,7 +405,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun loadExplore(force: Boolean = false) {
         if (!force && statuses !is Load.Idle && statuses !is Load.Fail) return
-        load("NOAA / FAA", { statuses = it }) { weather.airportStatuses() }
+        load("NOAA / FAA", { statuses = it }) {
+            withContext(Dispatchers.Default) { weather.airportStatuses() }
+        }
         load("OpenSky", { airborne = it }) {
             withContext(Dispatchers.Default) {
                 live
@@ -379,24 +429,28 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     // --- trips ---
+    private fun resetSearch() {
+        searchJob?.cancel()
+        timesJob?.cancel()
+        faresJob?.cancel()
+        known = Load.Idle
+        viaRoutes = emptyList()
+        timed = Load.Idle
+        priced = Load.Idle
+    }
+
     fun search() {
         val f = form
         val from = f.from ?: return
         val to = f.to ?: return
-        searchJob?.cancel()
-        viaRoutes = emptyList()
-        timed = Load.Idle
-        priced = Load.Idle
+        resetSearch()
         searchJob = viewModelScope.launch {
-            load(Strings[R.string.route_database], { known = it }) {
-                dir.direct(from.airports, to.airports)
+            load(Strings[R.string.route_database], { known = it }, this) {
+                withContext(Dispatchers.Default) { dir.direct(from.airports, to.airports) }
             }
-            launch {
-                viaRoutes =
-                    if (f.direct) emptyList()
-                    else
-                        runCatching { dir.connections(from.airports, to.airports) }
-                            .getOrDefault(emptyList())
+            if (!f.direct) {
+                runCatching { dir.connections(from.airports, to.airports) }
+                    .onSuccess { viaRoutes = it }
             }
         }
         aim = Aim(listOf(from.airports[0].pos, to.airports[0].pos))
@@ -406,42 +460,46 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** Runs on request, because each search spends 4 units per departure airport. */
     fun searchTimes() {
         val f = form
-        load("AeroDataBox", { if (form == f) timed = it }) {
-            schedules.between(f.from!!.airports, f.to!!.airports, f.out)
-        }
+        timesJob?.cancel()
+        timesJob =
+            load("AeroDataBox", { if (form == f) timed = it }) {
+                schedules.between(f.from!!.airports, f.to!!.airports, f.out)
+            }
     }
 
     fun searchFares() {
         val f = form
-        load("Duffel", { if (form == f) priced = it }) {
-            val pairs =
-                f.from!!
-                    .airports
-                    .sortedByDescending { it.size }
-                    .take(3)
-                    .flatMap { a ->
-                        f.to!!.airports.sortedByDescending { it.size }.take(3).map { a to it }
-                    }
-            coroutineScope {
-                pairs
-                    .map { (a, b) ->
-                        async {
-                            fares.search(
-                                a.iata,
-                                b.iata,
-                                f.out,
-                                f.back,
-                                f.adults,
-                                f.cabin,
-                                f.direct,
-                            )
+        faresJob?.cancel()
+        faresJob =
+            load("Duffel", { if (form == f) priced = it }) {
+                val pairs =
+                    f.from!!
+                        .airports
+                        .sortedByDescending { it.size }
+                        .take(3)
+                        .flatMap { a ->
+                            f.to!!.airports.sortedByDescending { it.size }.take(3).map { a to it }
                         }
-                    }
-                    .awaitAll()
+                coroutineScope {
+                    pairs
+                        .map { (a, b) ->
+                            async {
+                                fares.search(
+                                    a.iata,
+                                    b.iata,
+                                    f.out,
+                                    f.back,
+                                    f.adults,
+                                    f.cabin,
+                                    f.direct,
+                                )
+                            }
+                        }
+                        .awaitAll()
+                }
+                    .flatten()
+                    .sortedBy { it.amount }
             }
-                .flatten()
-                .sortedBy { it.amount }
-        }
     }
 
     fun save(f: SavedFlight) {
@@ -614,44 +672,30 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         arrivals = Load.Idle
         airportTaf = null
         destinations = emptyList()
-        load("NOAA", { if ((page as? Page.AirportInfo)?.icao == a.icao) airportMetar = it }) {
+        load("NOAA", { if (Page.AirportInfo(a.icao) in stack) airportMetar = it }) {
             weather.metars(listOf(a.icao))[a.icao]
         }
         viewModelScope.launch {
             val t = runCatching { weather.taf(a.icao) }.getOrNull()
-            if ((page as? Page.AirportInfo)?.icao == a.icao) airportTaf = t
+            if (Page.AirportInfo(a.icao) in stack) airportTaf = t
         }
         viewModelScope.launch {
-            val d = dir.destinations(a)
-            if ((page as? Page.AirportInfo)?.icao == a.icao) destinations = d
+            val d = withContext(Dispatchers.Default) { dir.destinations(a) }
+            if (Page.AirportInfo(a.icao) in stack) destinations = d
         }
     }
 
     fun loadBoard(a: Airport, dep: Boolean) =
-        load("AeroDataBox", { if (dep) departures = it else arrivals = it }) {
+        load(
+            "AeroDataBox",
+            {
+                if (Page.AirportInfo(a.icao) in stack) {
+                    if (dep) departures = it else arrivals = it
+                }
+            },
+        ) {
             schedules.board(a, LocalDateTime.now(a.zone).minusHours(1), dep)
         }
-
-    fun importShared(text: String): Boolean {
-        val f =
-            Share.read(text, dir)
-                ?: run {
-                    toast = Strings[R.string.share_code_missing]
-                    return false
-                }
-        if (
-            store.data.value.flights.any {
-                it.friend == f.friend && it.number == f.number && it.date == f.date
-            }
-        ) {
-            toast = Strings[R.string.already_following]
-            return true
-        }
-        store.put(f)
-        tab(Page.Friends)
-        toast = Strings[R.string.now_following, f.number, f.friend]
-        return true
-    }
 
     companion object {
         const val AERO = "aerodatabox"

@@ -97,6 +97,79 @@ class ScreensTest {
     @Test fun noTrips() = show("trips-empty", false, "You have no flights yet", {})
 
     @Test
+    fun `floating controls expose selection and open search`() =
+        show("search-form", expanded = false, check = "Search for a trip") {
+            rule.onNodeWithContentDescription("Show night").assertIsSelected().performClick()
+            rule.onNodeWithContentDescription("Show night").assertIsNotSelected()
+            rule.onNode(hasText("Trips") and isSelected()).assertIsDisplayed()
+            rule.onNodeWithText("Friends").assertDoesNotExist()
+            rule.onNodeWithText("Logbook").performClick()
+            rule.onNode(hasText("Logbook") and isSelected()).assertIsDisplayed()
+            rule.onNode(hasText("Search") and hasClickAction() and isNotSelected()).performClick()
+            rule.onNode(hasText("Search") and isSelected()).assertIsDisplayed()
+            rule.onNodeWithContentDescription("Hide panel").assertIsDisplayed()
+        }
+
+    @Test
+    fun `panel hides completely and keeps drafts when reopened`() =
+        show("reopened", false, "BA430") {
+            rule.onNode(hasSetTextAction()).performTextInput("BA430")
+            rule.onNodeWithContentDescription("Hide panel").performClick()
+            rule.onNodeWithContentDescription("Show panel").assertIsDisplayed()
+            rule.onNodeWithText("BA430").assertIsNotDisplayed()
+            rule.onNodeWithText("Search").assertIsDisplayed()
+            rule.onNode(hasText("Trips") and isSelected()).performClick()
+            rule.onNodeWithText("BA430").assertIsDisplayed()
+        }
+
+    @Test
+    fun `a downward swipe hides the panel and tapping a map control opens it`() =
+        show("reopened-sources", false, "AeroDataBox") {
+            rule.onNodeWithContentDescription("Hide panel").performTouchInput {
+                swipe(center, center.copy(y = center.y + 1050f), 400)
+            }
+            rule.onNodeWithContentDescription("Show panel").assertIsDisplayed()
+            rule.onNodeWithContentDescription("Data sources").performClick()
+            rule.onNodeWithContentDescription("Hide panel").assertIsDisplayed()
+        }
+
+    @Test
+    fun `dock stays below flight details and opens another tab from the map`() =
+        show(
+            "dock",
+            check = "Search for a trip",
+            prepare = { m ->
+                m.store.put(flight())
+                m.open(Page.Flight("t1"))
+            },
+        ) {
+            val trips = rule.onNode(hasText("Trips") and isSelected()).assertIsDisplayed()
+            val list = rule.onNode(hasScrollToIndexAction())
+            assertTrue(
+                list.fetchSemanticsNode().boundsInRoot.bottom <=
+                    trips.fetchSemanticsNode().boundsInRoot.top
+            )
+            rule.onNodeWithContentDescription("Hide panel").performClick()
+            for (label in listOf("Trips", "Explore", "Logbook", "Search")) {
+                rule.onNodeWithText(label).assertIsDisplayed()
+            }
+            rule.onNodeWithText("Search").performClick()
+            rule.onNode(hasText("Search") and isSelected()).assertIsDisplayed()
+            rule.onNodeWithContentDescription("Hide panel").assertIsDisplayed()
+        }
+
+    @Test
+    fun `aircraft profiles use local images and the map falls back for missing types`() {
+        assertEquals(RadarImage.Jet, RadarImage.forType(null))
+        assertEquals(RadarImage.Light, RadarImage.forType("C172"))
+        assertEquals(RadarImage.Heavy, RadarImage.forType("B744"))
+        assertEquals(RadarImage.Prop, RadarImage.forType("AT76"))
+        for ((type, _) in Cabin.all) {
+            assertNotNull(app.getDrawable(Cabin.of(type)!!.profile()))
+        }
+    }
+
+    @Test
     fun flightTop() =
         show(
             "flight",
@@ -106,6 +179,23 @@ class ScreensTest {
                 m.open(Page.Flight("t1"))
             },
         )
+
+    @Test
+    fun aircraftCard() =
+        show(
+            "aircraft",
+            check = "Airbus A320neo",
+            prepare = { m ->
+                m.store.put(flight())
+                m.open(Page.Flight("t1"))
+            },
+        ) {
+            rule.onNode(hasScrollToIndexAction()).performScrollToIndex(3)
+            rule
+                .onNodeWithContentDescription("Illustrative side view for the Airbus A320neo")
+                .assertIsDisplayed()
+            rule.onNode(hasText("Trips") and isSelected()).assertIsDisplayed()
+        }
 
     @Test
     fun flightCards() =
@@ -161,6 +251,27 @@ class ScreensTest {
         }
 
     @Test
+    fun `changing cities clears the previous routes`() =
+        show(
+            "search-edited",
+            check = "Search for a trip",
+            prepare = { m ->
+                m.form =
+                    m.form.copy(from = m.dir.search("london")[0], to = m.dir.search("amsterdam")[0])
+                m.open(Page.Search)
+                m.search()
+                model = m
+            },
+        ) {
+            val m = model!!
+            waitFor { m.known is Load.Ok && m.viaRoutes.isNotEmpty() }
+            rule.runOnUiThread { m.form = m.form.copy(to = m.dir.search("lisboa")[0]) }
+            rule.waitForIdle()
+            assertTrue(m.known is Load.Idle)
+            assertTrue(m.viaRoutes.isEmpty())
+        }
+
+    @Test
     fun logbook() =
         show(
             "logbook",
@@ -199,19 +310,6 @@ class ScreensTest {
 
     @Test
     fun sources() = show("sources", check = "AeroDataBox", prepare = { it.open(Page.Sources) })
-
-    @Test
-    fun `sharing leaves private data out`() {
-        val f = flight().copy(notes = "secret")
-        val link = Share.link(f, "Ana")
-        assertFalse(listOf("ABC123", "secret", "14A").any { it in link })
-        val back = Share.read("Look at my flight\n$link", app.core.dir)!!
-        assertEquals("BA 430", back.number)
-        assertEquals("Ana", back.friend)
-        assertEquals(f.depUtc, back.depUtc)
-        assertEquals("", back.booking)
-        assertNull(Share.read("rasto://flight?number=xx&from=EGLL", app.core.dir))
-    }
 
     @Test
     fun `alerts only at the right moments`() {

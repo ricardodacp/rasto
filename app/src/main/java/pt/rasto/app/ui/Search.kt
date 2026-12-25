@@ -45,10 +45,14 @@ fun SearchScreen(m: AppModel) {
         return
     }
     Column {
-        Header(Strings[R.string.search_trip], Strings[R.string.search_by], { m.back() })
+        Header(
+            Strings[R.string.search_trip],
+            Strings[R.string.search_by],
+            if (m.stack.size > 1) ({ m.back() }) else null,
+        )
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -322,13 +326,14 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit) =
         on,
         onClick,
         { Text(text, style = Type.small) },
-        modifier = Modifier.heightIn(min = 40.dp),
-        shape = RoundedCornerShape(12.dp),
+        modifier =
+            Modifier.heightIn(min = 40.dp).glass(fill = if (on) Glass.amber else Glass.clear),
+        shape = androidx.compose.foundation.shape.CircleShape,
         colors =
             FilterChipDefaults.filterChipColors(
-                containerColor = Hue.raised,
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
                 labelColor = Hue.text,
-                selectedContainerColor = Hue.amber,
+                selectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
                 selectedLabelColor = Hue.onAmber,
             ),
         border = null,
@@ -338,8 +343,7 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit) =
 private fun PlaceField(label: String, p: Place?, onClick: () -> Unit) =
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(Hue.raised)
+            .glass(Glass.field)
             .clickable(onClick = onClick)
             .heightIn(min = 60.dp)
             .padding(horizontal = 14.dp, vertical = 8.dp),

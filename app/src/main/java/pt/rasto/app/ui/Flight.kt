@@ -1,6 +1,5 @@
 package pt.rasto.app.ui
 
-import android.content.Intent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,7 +12,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -47,7 +45,7 @@ fun <T> LoadView(l: Load<T>, busy: String, m: AppModel, ok: @Composable (T) -> U
 fun Header(
     title: String,
     subtitle: String,
-    onClose: () -> Unit,
+    onClose: (() -> Unit)?,
     extra: @Composable RowScope.() -> Unit = {},
 ) =
     Row(
@@ -60,7 +58,7 @@ fun Header(
             if (subtitle.isNotBlank()) Text(subtitle, style = Type.small, color = Hue.muted)
         }
         extra()
-        RoundButton(Ico.close, Strings[R.string.close], onClick = onClose)
+        if (onClose != null) RoundButton(Ico.close, Strings[R.string.close], onClick = onClose)
     }
 
 @Composable
@@ -71,7 +69,6 @@ fun FlightScreen(m: AppModel, id: String) {
     val b = m.dir.airport(f.to) ?: return
     val now = rememberNow()
     val x = m.extras(id)
-    val context = LocalContext.current
     var asking by remember { mutableStateOf(false) }
     val minutes = AppModel.minutes(f)
     val km = Geo.distanceKm(a.pos, b.pos)
@@ -79,32 +76,16 @@ fun FlightScreen(m: AppModel, id: String) {
     Column {
         Header(
             "${a.cityName} – ${b.cityName}",
-            f.friend?.let {
-                Strings[R.string.flight_subtitle_friend, f.number, f.localDate.long(), it]
-            } ?: "${f.number}, ${f.localDate.long()}",
+            "${f.number}, ${f.localDate.long()}",
             { m.back() },
-        ) {
-            RoundButton(Ico.share, Strings[R.string.share_flight]) {
-                context.startActivity(
-                    Intent.createChooser(
-                        Intent(Intent.ACTION_SEND)
-                            .setType("text/plain")
-                            .putExtra(
-                                Intent.EXTRA_TEXT,
-                                "${f.number}, ${a.cityName} – ${b.cityName}, ${f.localDate.long()}\n${Share.link(f, saved.displayName)}",
-                            ),
-                        Strings[R.string.share_flight],
-                    )
-                )
-            }
-        }
+        )
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Column(Modifier.fillMaxWidth().clip(TicketShape(64.dp)).background(Hue.card)) {
+                Column(Modifier.fillMaxWidth().glass(TicketShape(64.dp), Glass.ticket, Glass.rim)) {
                     Row(
                         Modifier.height(64.dp).padding(horizontal = 20.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -157,25 +138,24 @@ fun FlightScreen(m: AppModel, id: String) {
                     }
                 }
             }
-            if (f.friend == null)
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Input(
-                            f.booking,
-                            { v ->
-                                m.store.change(id) { it.copy(booking = v.uppercase().take(12)) }
-                            },
-                            Strings[R.string.booking],
-                            Modifier.weight(1f),
-                        )
-                        Input(
-                            f.seat,
-                            { v -> m.store.change(id) { it.copy(seat = v.uppercase().take(4)) } },
-                            Strings[R.string.seat],
-                            Modifier.weight(1f),
-                        )
-                    }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Input(
+                        f.booking,
+                        { v ->
+                            m.store.change(id) { it.copy(booking = v.uppercase().take(12)) }
+                        },
+                        Strings[R.string.booking],
+                        Modifier.weight(1f),
+                    )
+                    Input(
+                        f.seat,
+                        { v -> m.store.change(id) { it.copy(seat = v.uppercase().take(4)) } },
+                        Strings[R.string.seat],
+                        Modifier.weight(1f),
+                    )
                 }
+            }
             item {
                 Panel(icon = Ico.refresh, title = Strings[R.string.official_status]) {
                     if (m.hasKey(AppModel.AERO)) {
@@ -208,7 +188,7 @@ fun FlightScreen(m: AppModel, id: String) {
                     }
                 }
             }
-            if (f.friend == null && f.checkedAt == null) item { TicketData(m, f, a, b) }
+            if (f.checkedAt == null) item { TicketData(m, f, a, b) }
             item { AircraftCard(f, x) }
             item { CabinCard(f) }
             item { TurbulenceCard(m, f, a, b, x) }
@@ -239,21 +219,19 @@ fun FlightScreen(m: AppModel, id: String) {
                     }
                 }
             }
-            if (f.friend == null)
-                item {
-                    Panel(icon = Ico.note, title = Strings[R.string.notes]) {
-                        Input(
-                            f.notes,
-                            { v -> m.store.change(id) { it.copy(notes = v.take(2000)) } },
-                            Strings[R.string.notes_hint],
-                            lines = 2,
-                        )
-                    }
+            item {
+                Panel(icon = Ico.note, title = Strings[R.string.notes]) {
+                    Input(
+                        f.notes,
+                        { v -> m.store.change(id) { it.copy(notes = v.take(2000)) } },
+                        Strings[R.string.notes_hint],
+                        lines = 2,
+                    )
                 }
+            }
             item {
                 QuietButton(
-                    if (f.friend == null) Strings[R.string.delete_flight]
-                    else Strings[R.string.stop_following],
+                    Strings[R.string.delete_flight],
                     Modifier.fillMaxWidth(),
                     Ico.trash,
                 ) {
@@ -272,8 +250,7 @@ fun FlightScreen(m: AppModel, id: String) {
                     m.store.remove(id)
                 }) {
                     Text(
-                        if (f.friend == null) Strings[R.string.delete_flight]
-                        else Strings[R.string.stop_following],
+                        Strings[R.string.delete_flight],
                         color = Hue.bad,
                     )
                 }
@@ -397,8 +374,7 @@ private fun TimeButton(
     var open by remember { mutableStateOf(false) }
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(Hue.raised)
+            .glass(Glass.field)
             .clickable { open = true }
             .heightIn(min = 56.dp)
             .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -430,7 +406,7 @@ private fun TimeButton(
 @Composable
 private fun AircraftCard(f: SavedFlight, x: FlightExtras) =
     Panel(icon = Ico.plane, title = Strings[R.string.aircraft]) {
-        val cabin = Cabin.of(f.aircraftType)
+        val cabin = Cabin.of(f.aircraftType) ?: Cabin.of(x.info.value?.icaoType)
         if (cabin == null && f.aircraftType == null) {
             Text(
                 Strings[R.string.aircraft_pending],
@@ -448,92 +424,6 @@ private fun AircraftCard(f: SavedFlight, x: FlightExtras) =
                 Modifier.weight(1f),
             )
             x.info.value?.owner?.let { Fact(Strings[R.string.operator], it, Modifier.weight(1f)) }
-        }
-    }
-
-/** Side view drawn from the cabin: length, engines and size change with the type. */
-@Composable
-fun SideView(c: Cabin) =
-    Canvas(
-        Modifier.fillMaxWidth().height(120.dp).semantics {
-            contentDescription = Strings[R.string.aircraft_profile, c.name]
-        }
-    ) {
-        val scale = (0.55f + c.rows / 60f * .45f).coerceAtMost(1f)
-        val len = size.width * scale
-        val x0 = (size.width - len) / 2
-        val t = len * (.115f - c.rows * .0006f)
-        val y = size.height * .66f
-        val line = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val body =
-            Path().apply {
-                moveTo(x0, y + t * .15f)
-                cubicTo(
-                    x0 + len * .02f,
-                    y - t * .5f,
-                    x0 + len * .06f,
-                    y - t * .5f,
-                    x0 + len * .12f,
-                    y - t * .5f,
-                )
-                lineTo(x0 + len * .84f, y - t * .5f)
-                lineTo(x0 + len, y - t * .25f)
-                cubicTo(
-                    x0 + len * .9f,
-                    y + t * .35f,
-                    x0 + len * .8f,
-                    y + t * .5f,
-                    x0 + len * .7f,
-                    y + t * .5f,
-                )
-                lineTo(x0 + len * .1f, y + t * .5f)
-                cubicTo(
-                    x0 + len * .04f,
-                    y + t * .5f,
-                    x0 + len * .01f,
-                    y + t * .4f,
-                    x0,
-                    y + t * .15f,
-                )
-                close()
-            }
-        val fin =
-            Path().apply {
-                moveTo(x0 + len * .82f, y - t * .5f)
-                lineTo(x0 + len * .92f, y - t * 1.75f)
-                lineTo(x0 + len * .975f, y - t * 1.75f)
-                lineTo(x0 + len * .955f, y - t * .36f)
-                close()
-            }
-        drawPath(fin, Hue.amber)
-        drawPath(body, Hue.raised)
-        drawPath(body, Hue.text, style = line)
-        var wx = x0 + len * .13f
-        while (wx < x0 + len * .82f) {
-            drawCircle(Hue.sky, 1.5.dp.toPx(), Offset(wx, y - t * .12f))
-            wx += len / c.rows * .72f
-        }
-        drawPath(
-            Path().apply {
-                moveTo(x0 + len * .4f, y + t * .15f)
-                lineTo(x0 + len * .56f, y + t * .15f)
-                lineTo(x0 + len * .68f, y + t * .85f)
-                lineTo(x0 + len * .62f, y + t * .85f)
-                close()
-            },
-            Hue.muted,
-        )
-        val engines =
-            if (c.rearEngines) listOf(.76f)
-            else if (c.engines == 4) listOf(.34f, .47f) else listOf(.4f)
-        engines.forEach { e ->
-            val ey = if (c.rearEngines) y - t * .5f else y + t * .5f
-            drawRoundRect(
-                Hue.text,
-                Offset(x0 + len * e, ey),
-                Size(len * .09f, t * .5f),
-                CornerRadius(t * .25f),
-            )
         }
     }
 

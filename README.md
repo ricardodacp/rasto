@@ -7,7 +7,7 @@ The app is available in English and European Portuguese and follows the phone's 
 > **An independent project.** Rasto is not affiliated with any flight tracker, airline or data provider. It is not meant for air navigation: positions, times and the turbulence estimate can be late, incomplete or wrong.
 
 <p align="center">
-  <img src="docs/screenshots/map.png" width="200" alt="Live map with aircraft over western Europe and the Explore tab">
+  <img src="docs/screenshots/map.png" width="200" alt="Live aircraft over Brittany with the flight panel open above the tabs">
   <img src="docs/screenshots/trips.png" width="200" alt="Trips: a saved flight as a ticket, with its countdown">
   <img src="docs/screenshots/search.png" width="200" alt="Search: from, to, dates and the airlines that fly the route">
 </p>
@@ -22,14 +22,14 @@ The app is available in English and European Portuguese and follows the phone's 
 - **Seats**: the typical cabin of each aircraft type with your seat marked.
 - **Where is my plane**: finds the aircraft of your flight and what it flew before.
 - **Alerts**: notifications about cancellations, delays, gates and terminals.
-- **Friends and logbook**: follow a shared flight without accounts, and see your totals after each trip.
+- **Logbook** shows your flight history and totals after each trip.
 
 The [user guide](docs/user-guide.md) explains each feature and where to find it.
 
 ## Install
 
 1. Download `rasto.apk` from the [latest release](https://github.com/ricardodacp/rasto/releases/latest) and open it on a phone with Android 8.0 or later. If Android asks for permission to install from the app that opened the APK, grant it for this install. `rasto-x86_64.apk` is for emulators and Chromebooks.
-2. Open **Rasto** and move the map, or tap the search button to look for a trip.
+2. Open **Rasto** and move the map, or tap **Search** in the bottom bar to look for a trip.
 3. To add schedules, gates or fares, open **Data sources** and add your keys ([how to get them](docs/user-guide.md#data-sources-and-keys)).
 
 ## Data sources
@@ -64,7 +64,6 @@ The app does not ask for your location.
 - There is no account, no analytics and no advertising.
 - Flights, notes and keys stay on the phone and out of Android's backup. Keys are encrypted with the Android Keystore and only sent to their own service.
 - Each data source receives what it needs to answer, such as the area of the map or a flight number.
-- A shared flight travels whole inside its link, without the booking code, seat and notes.
 
 ## Tech stack
 
@@ -78,7 +77,7 @@ The app does not ask for your location.
 app/
   build.gradle.kts             version, SDK levels, signing and dependencies
   src/main/
-    AndroidManifest.xml        permissions, activity and share link
+    AndroidManifest.xml        permissions and activity
     java/pt/rasto/app/         app code: ui/, data/ and domain/ (see docs/architecture.md)
     res/values*/               strings (English in values/, Portuguese in values-pt/)
     res/xml/                   language list and backup rules

@@ -26,8 +26,9 @@
     <string name="needs_key">Precisa de uma chave de %1$s.</string>
 
     <!-- Navigation and map -->
+    <string name="hide_panel">Ocultar painel</string>
+    <string name="show_panel">Mostrar painel</string>
     <string name="tab_trips">Viagens</string>
-    <string name="tab_friends">Amigos</string>
     <string name="tab_explore">Explorar</string>
     <string name="tab_logbook">Diário</string>
     <string name="search_trip">Procurar viagem</string>
@@ -60,20 +61,6 @@
     <string name="invalid_flight_number">Número de voo inválido. Exemplo: BA 430</string>
     <string name="route_not_found">Não encontrei a rota do %1$s.</string>
 
-    <!-- Friends -->
-    <string name="friend">Amigo</string>
-    <string name="friends_empty">Segue os voos de quem conheces</string>
-    <string name="follow_another">Seguir outro voo</string>
-    <string name="follow_help">Pede o código de partilha de um voo no Rasto e cola-o aqui. Não há contas nem servidor: o voo vai todo dentro do código.</string>
-    <string name="share_code_hint">Mensagem ou código rasto://</string>
-    <string name="follow_flight">Seguir voo</string>
-    <string name="your_name">O teu nome nas partilhas</string>
-    <string name="optional">Opcional</string>
-    <string name="share_help">Para partilhar, abre um voo teu e toca em Partilhar. A reserva, o lugar e as notas nunca são enviados.</string>
-    <string name="share_code_missing">Esse texto não tem um código de voo do Rasto.</string>
-    <string name="already_following">Já segues esse voo.</string>
-    <string name="now_following">A seguir %1$s de %2$s.</string>
-
     <!-- Logbook -->
     <string name="logbook_empty_title">O teu diário começa no primeiro voo</string>
     <string name="logbook_empty_body">Os voos passam para aqui depois de aterrarem. Também podes acrescentar voos antigos em Viagens, escolhendo a data.</string>
@@ -87,7 +74,6 @@
     <string name="route">Rota</string>
 
     <!-- Flight -->
-    <string name="share_flight">Partilhar voo</string>
     <string name="booking">Reserva</string>
     <string name="seat">Lugar</string>
     <string name="official_status">Estado oficial</string>
@@ -99,7 +85,6 @@
     <string name="notes">Notas</string>
     <string name="notes_hint">Escreve o que quiseres lembrar</string>
     <string name="delete_flight">Apagar voo</string>
-    <string name="stop_following">Deixar de seguir</string>
     <string name="keep">Manter</string>
     <string name="delete_warning">O voo e as notas saem deste telemóvel. Não é possível recuperar.</string>
     <string name="scheduled_time">marcada %1$s</string>
@@ -114,7 +99,7 @@
     <string name="pick_aircraft">Escolher avião</string>
     <string name="aircraft_pending">O tipo de avião aparece quando a companhia o atribuir.</string>
     <string name="operator">Operador</string>
-    <string name="aircraft_profile">Perfil de %1$s</string>
+    <string name="aircraft_profile">Perfil ilustrativo de %1$s</string>
     <string name="seats">Lugares</string>
     <string name="cabin_pending">A disposição da cabina aparece quando se souber o avião.</string>
     <string name="seat_missing">O lugar %1$s não existe nesta disposição típica.</string>
@@ -354,7 +339,6 @@
     <string name="reopens">Reabre</string>
 
     <!-- Built from several values -->
-    <string name="flight_subtitle_friend">%1$s, %2$s, voo de %3$s</string>
     <string name="about_duration">cerca de %1$s</string>
     <string name="seat_position">%1$s: %2$s, fila %3$s de %4$s</string>
     <string name="seat_exit_row">%1$s, saída de emergência</string>

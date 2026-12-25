@@ -1,8 +1,9 @@
 package pt.rasto.app
 
+import android.content.ContextWrapper
 import java.io.File
 import java.time.Instant
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
@@ -20,6 +21,62 @@ class DataTest {
     private val dir = Directory { File("src/main/assets/$it").inputStream() }
 
     private fun res(name: String) = File("src/test/resources/$name").readText()
+
+    @Test
+    fun `first edit after creating a store is persisted without another change`() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        val folder = File(app.cacheDir, "first-edit").apply { mkdirs() }
+        val context =
+            object : ContextWrapper(app) {
+                override fun getFilesDir() = folder
+            }
+        val scope = CoroutineScope(SupervisorJob())
+        try {
+            val store = Store(context, scope)
+            store.edit { it.copy(notify = true) }
+            val file = File(folder, "rasto.json")
+            withTimeout(5000) { while (!file.exists()) delay(10) }
+            assertTrue(json.decodeFromString<Saved>(file.readText()).notify)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `older imported flights stay on disk but are excluded from trips and alerts`() {
+        val old =
+            """
+            {"displayName":"Ana","flights":[
+              {"id":"1","number":"BA 430","from":"EGLL","to":"EHAM","date":"2026-12-30"},
+              {"id":"2","number":"BA 430","from":"EGLL","to":"EHAM","date":"2026-12-30","friend":"Jo"}
+            ]}
+        """
+        val saved = json.decodeFromString<Saved>(old)
+        assertEquals("1", saved.flights.single().id)
+        val updated = json.encodeToString(Saved.serializer(), saved.copy(notify = true))
+        val restored = json.decodeFromString<Saved>(updated)
+        assertEquals("1", restored.flights.single().id)
+        assertEquals("Jo", restored.records.single { it.id == "2" }.legacyOwner)
+    }
+
+    @Test
+    fun `map keeps nearby aircraft across the dateline and skips distant positions`() {
+        val crossing = Bounds(-20.0, 170.0, 10.0, -170.0)
+        assertTrue(crossing.nearby(LatLon(0.0, -179.0)))
+        assertTrue(crossing.nearby(LatLon(0.0, 169.0)))
+        assertFalse(crossing.nearby(LatLon(0.0, 10.0)))
+        assertFalse(crossing.nearby(LatLon(65.0, 175.0)))
+        assertTrue(Bounds(-85.0, -180.0, 85.0, 180.0).nearby(LatLon(25.0, -95.0)))
+    }
+
+    @Test
+    fun `changing an aircraft does not leave a stale details screen in history`() {
+        val m = AppModel(RuntimeEnvironment.getApplication() as RastoApp)
+        m.open(Page.Aircraft("a"))
+        m.open(Page.Aircraft("b"))
+        assertTrue(m.back())
+        assertEquals(Page.Trips, m.page)
+    }
 
     @Test
     fun `the directory finds airports without accents`() {

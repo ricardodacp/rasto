@@ -201,7 +201,7 @@ fun AircraftScreen(m: AppModel) {
         }
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             a.emergency?.let {
@@ -312,14 +312,12 @@ fun AircraftScreen(m: AppModel) {
             }
             item {
                 Panel(icon = Ico.plane, title = Strings[R.string.aircraft]) {
+                    val cabin = Cabin.of(a.type) ?: Cabin.of(i?.icaoType)
                     Text(
-                        Cabin.of(a.type ?: i?.icaoType)?.name
-                            ?: i?.model
-                            ?: a.type
-                            ?: Strings[R.string.unknown_type],
+                        cabin?.name ?: i?.model ?: a.type ?: Strings[R.string.unknown_type],
                         style = Type.title,
                     )
-                    (Cabin.of(a.type ?: i?.icaoType))?.let { SideView(it) }
+                    cabin?.let { SideView(it) }
                     Row {
                         Fact(
                             Strings[R.string.registration],
@@ -379,7 +377,7 @@ fun AirportScreen(m: AppModel, icao: String) {
         )
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             m.statuses.value
@@ -586,7 +584,7 @@ fun FiltersScreen(m: AppModel) {
         Column(
             Modifier.verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 88.dp),
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             m.traffic?.let { t ->
@@ -660,7 +658,7 @@ fun SourcesScreen(m: AppModel) {
         Header(Strings[R.string.data_sources], Strings[R.string.sources_subtitle], { m.back() })
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {

@@ -28,8 +28,9 @@
     <string name="needs_key">This needs a %1$s key.</string>
 
     <!-- Navigation and map -->
+    <string name="hide_panel">Hide panel</string>
+    <string name="show_panel">Show panel</string>
     <string name="tab_trips">Trips</string>
-    <string name="tab_friends">Friends</string>
     <string name="tab_explore">Explore</string>
     <string name="tab_logbook">Logbook</string>
     <string name="search_trip">Search for a trip</string>
@@ -62,20 +63,6 @@
     <string name="invalid_flight_number">Invalid flight number. Example: BA 430</string>
     <string name="route_not_found">Could not find the route of %1$s.</string>
 
-    <!-- Friends -->
-    <string name="friend">Friend</string>
-    <string name="friends_empty">Follow the flights of people you know</string>
-    <string name="follow_another">Follow another flight</string>
-    <string name="follow_help">Ask for the share code of a flight in Rasto and paste it here. There are no accounts and no server: the whole flight travels inside the code.</string>
-    <string name="share_code_hint">Message or rasto:// code</string>
-    <string name="follow_flight">Follow flight</string>
-    <string name="your_name">Your name on shared flights</string>
-    <string name="optional">Optional</string>
-    <string name="share_help">To share, open one of your flights and tap Share. Booking code, seat and notes are never sent.</string>
-    <string name="share_code_missing">That text has no Rasto flight code.</string>
-    <string name="already_following">You already follow that flight.</string>
-    <string name="now_following">Following %2$s\'s %1$s.</string>
-
     <!-- Logbook -->
     <string name="logbook_empty_title">Your logbook starts with your first flight</string>
     <string name="logbook_empty_body">Flights move here after landing. You can also add past flights in Trips by choosing their date.</string>
@@ -89,7 +76,6 @@
     <string name="route">Route</string>
 
     <!-- Flight -->
-    <string name="share_flight">Share flight</string>
     <string name="booking">Booking</string>
     <string name="seat">Seat</string>
     <string name="official_status">Official status</string>
@@ -101,7 +87,6 @@
     <string name="notes">Notes</string>
     <string name="notes_hint">Write anything you want to remember</string>
     <string name="delete_flight">Delete flight</string>
-    <string name="stop_following">Stop following</string>
     <string name="keep">Keep</string>
     <string name="delete_warning">The flight and its notes leave this phone. They cannot be recovered.</string>
     <string name="scheduled_time">scheduled %1$s</string>
@@ -116,7 +101,7 @@
     <string name="pick_aircraft">Choose aircraft</string>
     <string name="aircraft_pending">The aircraft type appears when the airline assigns it.</string>
     <string name="operator">Operator</string>
-    <string name="aircraft_profile">Side view of the %1$s</string>
+    <string name="aircraft_profile">Illustrative side view for the %1$s</string>
     <string name="seats">Seats</string>
     <string name="cabin_pending">The cabin layout appears when the aircraft is known.</string>
     <string name="seat_missing">Seat %1$s does not exist in this typical layout.</string>
@@ -356,7 +341,6 @@
     <string name="reopens">Reopens</string>
 
     <!-- Built from several values -->
-    <string name="flight_subtitle_friend">%1$s, %2$s, %3$s\'s flight</string>
     <string name="about_duration">about %1$s</string>
     <string name="seat_position">%1$s: %2$s, row %3$s of %4$s</string>
     <string name="seat_exit_row">%1$s, emergency exit</string>

@@ -1,6 +1,8 @@
 # User guide
 
-Rasto shows the map behind a sheet that slides over it. Drag the sheet up to read and down to see the map. The bar at the bottom has **Trips**, **Friends**, **Explore** and **Logbook**, with the search for new trips in the middle.
+The bottom bar keeps **Trips**, **Explore**, **Logbook** and **Search** available while you browse the map or view details. Tap a tab to open its panel above the bar. Drag the panel up to read more. Tap the handle at the top or drag down to hide the panel. Tap the small handle on the bar or swipe up from the bar to resume the same page. Selecting an aircraft or airport also opens its details.
+
+[Map with the panel closed](screenshots/map-only.png) · [Flight details above the tabs](screenshots/map.png) · [Aircraft profile](screenshots/aircraft.png)
 
 The app follows the phone's language and is available in English and European Portuguese. On Android 13 and later you can choose another one in **Android Settings › Apps › Rasto › Language**.
 
@@ -8,7 +10,6 @@ The app follows the phone's language and is available in English and European Po
 - [Search for a trip](#search-for-a-trip)
 - [Trips](#trips)
 - [The page of a flight](#the-page-of-a-flight)
-- [Friends](#friends)
 - [Explore](#explore)
 - [Logbook](#logbook)
 - [Data sources and keys](#data-sources-and-keys)
@@ -23,11 +24,11 @@ Move and zoom the map to see the aircraft flying there. Zoomed in, positions ref
 - Tap an airport for its page: local time, observed weather, FAA notices in the United States, the flight board (with a key) and the direct destinations known from there.
 - The buttons on the map turn on the **rain radar**, the **turbulence warnings** in force, the **night** shading and the **radar filters**.
 
-**Radar filters** hide aircraft by altitude, airline, type or being on the ground. The screen says how many aircraft match. The aircraft type is only known with the map zoomed in.
+**Radar filters** hide aircraft by altitude, airline, type or being on the ground. The screen says how many aircraft match. When the source supplies a type, the map can distinguish light aircraft, twin turboprops and four-engine jets. Other or unknown types use a generic jet. Aircraft images are representative and use a neutral livery.
 
 ## Search for a trip
 
-Tap the search button in the middle of the bar. Choose where from and where to, by city, airport or code; a city includes all its airports. Then choose the dates, the number of adults, the cabin and whether you only want direct flights. The results come in four parts:
+Tap **Search** on the bottom bar. Choose where from and where to, by city, airport or code; a city includes all its airports. Then choose the dates, the number of adults, the cabin and whether you only want direct flights. The results come in four parts:
 
 | Part | What it shows | Needs a key |
 | --- | --- | --- |
@@ -56,14 +57,6 @@ With an AeroDataBox key the times arrive with the flight. Without one, the app f
 - **Arrival punctuality**: how late the flight usually arrives. It needs a key and spends 6 units.
 - **Flight times**: scheduled and actual times at the gate, takeoff and landing.
 - **Notes**: anything you want to remember.
-
-**Share** sends a message with a link that opens the flight in another Rasto. The booking code, seat and notes are never included.
-
-## Friends
-
-Paste the message or the `rasto://` code that someone shared from their Rasto and tap **Follow flight**. There are no accounts: the whole flight travels inside the code. If the plans change after you received it, a key keeps the flight up to date on your side too.
-
-**Your name on shared flights** is what the other person sees when they follow a flight of yours.
 
 ## Explore
 

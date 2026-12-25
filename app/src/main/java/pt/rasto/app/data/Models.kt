@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import pt.rasto.app.R
 import pt.rasto.app.Strings
@@ -145,7 +146,7 @@ data class SavedFlight(
     val booking: String = "",
     val seat: String = "",
     val notes: String = "",
-    val friend: String? = null,
+    @SerialName("friend") internal val legacyOwner: String? = null,
     val price: String? = null,
     val checkedAt: Long? = null,
 ) {

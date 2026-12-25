@@ -93,8 +93,13 @@ class Directory(private val open: (String) -> InputStream) {
     suspend fun airlineByIata(iata: String): Airline? {
         val options = airlines.filter { it.iata.equals(iata, true) }
         if (options.size <= 1) return options.firstOrNull()
-        val all = routes().values.flatten()
-        return options.maxByOrNull { o -> all.count { "${o.icao}:" in it } }
+        return withContext(Dispatchers.Default) {
+            val all = routes().values
+            options.maxByOrNull { o ->
+                val code = "${o.icao}:"
+                all.sumOf { lines -> lines.count { code in it } }
+            }
+        }
     }
 
     fun search(query: String, limit: Int = 30): List<Place> {
@@ -127,7 +132,10 @@ class Directory(private val open: (String) -> InputStream) {
                 .values
                 .filter { it.size > 1 }
                 .map { everyAirport(it[0].cityName, it) }
-        return (metros + towns + hits.map(::place)).distinctBy { it.code }.take(limit)
+        return (metros.asSequence() + towns.asSequence() + hits.asSequence().map(::place))
+            .distinctBy { it.code }
+            .take(limit)
+            .toList()
     }
 
     /** The same place, named in the language now on screen. */

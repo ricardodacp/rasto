@@ -1,22 +1,21 @@
 package pt.rasto.app.ui
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
+import android.graphics.BitmapFactory
 import android.graphics.RectF
+import android.util.DisplayMetrics
 import android.view.Gravity
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.graphics.PathParser
-import androidx.core.graphics.createBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import java.time.Duration
+import androidx.lifecycle.compose.currentStateAsState
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -83,18 +82,6 @@ private fun poly(ring: List<LatLon>) =
 
 private fun fc(l: List<Feature>) = FeatureCollection.fromFeatures(l)
 
-private fun planeBitmap(px: Int): Bitmap =
-    createBitmap(px, px).also { b ->
-        val p =
-            PathParser.createPathFromPathData(
-                "M12 2c.8 0 1.4 1.2 1.4 3v4.2l7.6 4.6v2l-7.6-2.3v4.3l2.3 1.7v1.5L12 20l-3.7 1v-1.5l2.3-1.7v-4.3L3 15.800v-2l7.6-4.6V5c0-1.800.6-3 1.4-3z"
-            )
-        Canvas(b).apply {
-            scale(px / 24f, px / 24f)
-            drawPath(p, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 })
-        }
-    }
-
 @Composable
 fun MapLayer(
     scene: Scene,
@@ -108,6 +95,7 @@ fun MapLayer(
     onTrouble: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val density = LocalDensity.current
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -115,17 +103,31 @@ fun MapLayer(
     val pickAirport by rememberUpdatedState(onAirport)
     val report by rememberUpdatedState(onView)
     val trouble by rememberUpdatedState(onTrouble)
+    val texture = supportsGlassBlur
     val view = remember {
         MapLibre.getInstance(context)
         MapView(
                 context,
                 MapLibreMapOptions.createFromAttributes(context)
-                    .foregroundLoadColor(0xFF151A1E.toInt()),
+                    // A separate SurfaceView cannot be sampled by Compose behind the glass.
+                    .textureMode(texture)
+                    .foregroundLoadColor(Hue.ink.toArgb()),
             )
             .apply { onCreate(null) }
     }
 
     val owner = LocalLifecycleOwner.current
+    val active = owner.lifecycle.currentStateAsState().value.isAtLeast(Lifecycle.State.STARTED)
+    var retryStyle by remember { mutableStateOf(false) }
+    var viewport by remember { mutableStateOf<Bounds?>(null) }
+    val currentInset by rememberUpdatedState(bottomInset)
+    LaunchedEffect(retryStyle, active) {
+        if (retryStyle && active) {
+            delay(4000)
+            retryStyle = false
+            if (style == null) map?.setStyle(BASE)
+        }
+    }
     DisposableEffect(owner) {
         val o = LifecycleEventObserver { _, e ->
             when (e) {
@@ -146,6 +148,16 @@ fun MapLayer(
     }
 
     LaunchedEffect(view) {
+        // Decode the four fixed-size textures once, off the UI thread, independent of traffic.
+        val images =
+            withContext(Dispatchers.Default) {
+                RadarImage.entries.associateWith { image ->
+                    BitmapFactory.decodeResource(resources, image.asset).apply {
+                        // MapLibre uses bitmap density to convert the texture width to 64 dp.
+                        this.density = DisplayMetrics.DENSITY_DEFAULT * width / 64
+                    }
+                }
+            }
         view.getMapAsync { m ->
             map = m
             val d = density.density
@@ -164,28 +176,35 @@ fun MapLayer(
                     CameraPosition.Builder()
                         .target(LatLng(45.0, -3.0))
                         .zoom(4.0)
-                        .padding(0.0, 0.0, 0.0, bottomInset.toDouble())
+                        .padding(0.0, 0.0, 0.0, currentInset.toDouble())
                         .build()
                 )
             )
+            fun reportCamera() {
+                m.report {
+                    viewport = it.bounds
+                    report(it)
+                }
+            }
             // The setStyle callback is lost when the first attempt fails, so the layers depend
             // on this listener.
             view.addOnDidFinishLoadingStyleListener {
                 m.getStyle { s ->
-                    if (s.getSource("aircraft") == null) dress(s, d)
+                    if (s.getSource("aircraft") == null) dress(s, images)
                     style = s
-                    m.report(report)
+                    retryStyle = false
+                    reportCamera()
                 }
             }
             view.addOnDidFailLoadingMapListener {
                 if (style == null) {
                     trouble()
-                    view.postDelayed({ if (style == null) m.setStyle(BASE) }, 4000)
+                    retryStyle = true
                 }
             }
             m.setStyle(BASE)
-            m.report(report)
-            m.addOnCameraIdleListener { m.report(report) }
+            reportCamera()
+            m.addOnCameraIdleListener { reportCamera() }
             m.addOnMapClickListener { at ->
                 val p = m.projection.toScreenLocation(at)
                 val r = 20 * d
@@ -207,9 +226,26 @@ fun MapLayer(
 
     AndroidView({ view }, modifier)
 
-    LaunchedEffect(map, aim, bottomInset > 0) {
+    // A panel resize must not replay the last "centre aircraft" after the user has panned.
+    var appliedAim by remember(map) { mutableStateOf<String?>(null) }
+    LaunchedEffect(map, aim, bottomInset) {
         val m = map ?: return@LaunchedEffect
-        val a = aim ?: return@LaunchedEffect
+        val a = aim
+        if (a == null || appliedAim == a.id) {
+            val current = m.cameraPosition
+            if (current.padding?.getOrNull(3) != bottomInset.toDouble()) {
+                m.easeCamera(
+                    CameraUpdateFactory.newCameraPosition(
+                        CameraPosition.Builder(current)
+                            .padding(0.0, 0.0, 0.0, bottomInset.toDouble())
+                            .build()
+                    ),
+                    300,
+                )
+            }
+            return@LaunchedEffect
+        }
+        appliedAim = a.id
         val pad = (56 * density.density).toInt()
         if (a.points.size == 1) {
             m.animateCamera(
@@ -235,15 +271,24 @@ fun MapLayer(
     }
 
     // Between updates, each aircraft moves on by its speed and heading.
-    LaunchedEffect(style, scene.aircraft, scene.moving, scene.selected) {
+    val region = if (scene.moving) null else viewport
+    LaunchedEffect(style, scene.aircraft, scene.moving, scene.selected, region, active) {
+        if (!active) return@LaunchedEffect
         val s = style ?: return@LaunchedEffect
+        // Keep a margin for panning and projected positions. Do not rebuild GeoJSON for
+        // thousands of aircraft on the other side of the globe every five seconds.
+        val aircraft =
+            withContext(Dispatchers.Default) {
+                if (region == null) scene.aircraft
+                else scene.aircraft.filter { it.hex == scene.selected || region.nearby(it.pos) }
+            }
         while (isActive) {
             val data =
                 withContext(Dispatchers.Default) {
                     val now = Instant.now()
                     fc(
-                        scene.aircraft.map { a ->
-                            val age = Duration.between(a.seenAt, now).toMillis() / 1000.0
+                        aircraft.map { a ->
+                            val age = (now.toEpochMilli() - a.seenAt.toEpochMilli()) / 1000.0
                             val pos =
                                 if (
                                     !a.onGround &&
@@ -255,101 +300,96 @@ fun MapLayer(
                                 else a.pos
                             Feature.fromGeometry(pos.point()).apply {
                                 addStringProperty("hex", a.hex)
+                                addStringProperty("image", RadarImage.forType(a.type).name)
                                 addNumberProperty("track", a.track ?: 0.0)
                                 addStringProperty("label", a.callsign)
                                 addStringProperty(
                                     "c",
-                                    if (a.hex == scene.selected) "#FFFFFF"
-                                    else if (a.emergency != null) "#FF3B30"
+                                    if (a.emergency != null) "#FF3B30"
+                                    else if (a.hex == scene.selected) "#FFB570"
                                     else altitudeColor(a.altFt, a.onGround),
                                 )
-                                addNumberProperty("k", if (a.hex == scene.selected) 1.5 else 1.0)
+                                addNumberProperty(
+                                    "k",
+                                    when {
+                                        a.hex == scene.selected -> 1.6
+                                        a.emergency != null -> 1.25
+                                        else -> 1.0
+                                    },
+                                )
                             }
                         }
                     )
                 }
-            if (!s.isFullyLoaded && s !== style) return@LaunchedEffect
+            if (s !== style) return@LaunchedEffect
             s.set("aircraft", data)
+            if (aircraft.isEmpty()) break
             delay(if (scene.moving) 1000 else 5000)
         }
     }
     LaunchedEffect(style, scene.trail) {
-        style?.set(
-            "trail",
-            fc(
-                scene.trail
-                    ?.let { t ->
-                        t.points.zip(t.altitudesFt).zipWithNext { a, b ->
-                            Feature.fromGeometry(
-                                    LineString.fromLngLats(listOf(a.first.point(), b.first.point()))
-                                )
-                                .apply { addStringProperty("c", altitudeColor(b.second, false)) }
-                        }
+        style?.features("trail") {
+            scene.trail
+                ?.let { t ->
+                    t.points.zip(t.altitudesFt).zipWithNext { a, b ->
+                        Feature.fromGeometry(
+                                LineString.fromLngLats(listOf(a.first.point(), b.first.point()))
+                            )
+                            .apply { addStringProperty("c", altitudeColor(b.second, false)) }
                     }
-                    .orEmpty()
-            ),
-        )
+                }
+                .orEmpty()
+        }
     }
     LaunchedEffect(style, scene.lines) {
-        style?.set(
-            "lines",
-            fc(
-                scene.lines.map { l ->
-                    Feature.fromGeometry(
-                            LineString.fromLngLats(
-                                Geo.greatCircle(l.from.pos, l.to.pos).map { it.point() }
-                            )
+        style?.features("lines") {
+            scene.lines.map { l ->
+                Feature.fromGeometry(
+                        LineString.fromLngLats(
+                            Geo.greatCircle(l.from.pos, l.to.pos).map { it.point() }
                         )
-                        .apply { addNumberProperty("w", if (l.strong) 3.0 else 1.4) }
-                }
-            ),
-        )
-        style?.set(
-            "ends",
-            fc(
-                scene.lines
-                    .flatMap { listOf(it.from, it.to) }
-                    .distinct()
-                    .map { a ->
-                        Feature.fromGeometry(a.pos.point()).apply {
-                            addStringProperty("label", a.iata)
-                        }
-                    }
-            ),
-        )
-    }
-    LaunchedEffect(style, scene.dots) {
-        style?.set(
-            "dots",
-            fc(
-                scene.dots
-                    .sortedBy { it.severity.rank }
-                    .map { d ->
-                        Feature.fromGeometry(d.airport.pos.point()).apply {
-                            addStringProperty("icao", d.airport.icao)
-                            addStringProperty("c", hex(d.severity.color))
-                        }
-                    }
-            ),
-        )
-    }
-    LaunchedEffect(style, hubs) {
-        style?.set(
-            "hubs",
-            fc(
-                hubs.map { a ->
+                    )
+                    .apply { addNumberProperty("w", if (l.strong) 3.0 else 1.4) }
+            }
+        }
+        style?.features("ends") {
+            scene.lines
+                .flatMap { listOf(it.from, it.to) }
+                .distinct()
+                .map { a ->
                     Feature.fromGeometry(a.pos.point()).apply {
-                        addStringProperty("icao", a.icao)
                         addStringProperty("label", a.iata)
                     }
                 }
-            ),
-        )
+        }
+    }
+    LaunchedEffect(style, scene.dots) {
+        style?.features("dots") {
+            scene.dots
+                .sortedBy { it.severity.rank }
+                .map { d ->
+                    Feature.fromGeometry(d.airport.pos.point()).apply {
+                        addStringProperty("icao", d.airport.icao)
+                        addStringProperty("c", hex(d.severity.color))
+                    }
+                }
+        }
+    }
+    LaunchedEffect(style, hubs) {
+        style?.features("hubs") {
+            hubs.map { a ->
+                Feature.fromGeometry(a.pos.point()).apply {
+                    addStringProperty("icao", a.icao)
+                    addStringProperty("label", a.iata)
+                }
+            }
+        }
     }
     LaunchedEffect(style, scene.sigmets) {
-        style?.set("sigmets", fc(scene.sigmets.map { Feature.fromGeometry(poly(it.ring)) }))
+        style?.features("sigmets") { scene.sigmets.map { Feature.fromGeometry(poly(it.ring)) } }
     }
-    LaunchedEffect(style, scene.night) {
+    LaunchedEffect(style, scene.night, active) {
+        if (!active || style == null) return@LaunchedEffect
         while (isActive) {
             style?.set(
                 "night",
@@ -358,6 +398,7 @@ fun MapLayer(
                     else emptyList()
                 ),
             )
+            if (!scene.night) break
             delay(60_000)
         }
     }
@@ -385,6 +426,17 @@ fun MapLayer(
     }
 }
 
+/** Extend the visible area by half a screen, including across the antimeridian. */
+internal fun Bounds.nearby(pos: LatLon): Boolean {
+    val margin = ((north - south) / 2).coerceAtLeast(1.0)
+    if (pos.lat < south - margin || pos.lat > north + margin) return false
+    val span = if (east < west) east + 360 - west else east - west
+    if (span >= 180 || span <= 0) return true
+    val dx = ((pos.lon - west) % 360 + 360) % 360
+    val pad = (span / 2).coerceAtLeast(1.0)
+    return dx <= span + pad || dx >= 360 - pad
+}
+
 val Severity.color
     get() =
         when (this) {
@@ -393,6 +445,11 @@ val Severity.color
             Severity.OK -> Hue.good
             Severity.UNKNOWN -> Hue.muted
         }
+
+/** Construct geometry off the UI thread, then publish to MapLibre on the main thread. */
+private suspend fun Style.features(id: String, build: () -> List<Feature>) {
+    set(id, withContext(Dispatchers.Default) { fc(build()) })
+}
 
 private fun Style.set(id: String, data: FeatureCollection) {
     if (isFullyLoaded) getSourceAs<GeoJsonSource>(id)?.setGeoJson(data)
@@ -411,25 +468,25 @@ private fun MapLibreMap.report(to: (View) -> Unit) {
 }
 
 /** Gives the base map Rasto's colours and creates the app's layers. */
-private fun dress(s: Style, density: Float) {
+private fun dress(s: Style, images: Map<RadarImage, Bitmap>) {
     s.layers.forEach { l ->
         when (l) {
-            is BackgroundLayer -> l.setProperties(backgroundColor("#2B2420"))
+            is BackgroundLayer -> l.setProperties(backgroundColor("#1D324B"))
             is FillLayer ->
                 l.setProperties(
                     when {
-                        l.id == "water" -> fillColor("#151A1E")
-                        "ice" in l.id || "glacier" in l.id -> fillColor("#4A4540")
-                        "wood" in l.id || "park" in l.id -> fillColor("#2A2B20")
-                        "aeroway" in l.id -> fillColor("#4A3F37")
-                        else -> fillColor("#332B26")
+                        l.id == "water" -> fillColor("#09192D")
+                        "ice" in l.id || "glacier" in l.id -> fillColor("#3F536A")
+                        "wood" in l.id || "park" in l.id -> fillColor("#18394A")
+                        "aeroway" in l.id -> fillColor("#415976")
+                        else -> fillColor("#233953")
                     }
                 )
             is LineLayer ->
-                if ("boundary" in l.id) l.setProperties(lineColor("#7A6656"))
-                else if ("aeroway" in l.id) l.setProperties(lineColor("#6E5C4D"))
-                else if ("water" in l.id) l.setProperties(lineColor("#151A1E"))
-                else l.setProperties(lineColor("#3E342D"))
+                if ("boundary" in l.id) l.setProperties(lineColor("#556F91"))
+                else if ("aeroway" in l.id) l.setProperties(lineColor("#627D9B"))
+                else if ("water" in l.id) l.setProperties(lineColor("#09192D"))
+                else l.setProperties(lineColor("#2D4864"))
             is SymbolLayer -> {
                 if (l.id.startsWith("place") || l.id.startsWith("water_name"))
                     l.setProperties(
@@ -442,8 +499,8 @@ private fun dress(s: Style, density: Float) {
                         )
                     )
                 l.setProperties(
-                    textColor(if ("water" in l.id) "#6F8596" else "#C4B09E"),
-                    textHaloColor("#14110F"),
+                    textColor(if ("water" in l.id) "#7099BC" else "#B4CBE0"),
+                    textHaloColor(hex(Hue.ink)),
                 )
             }
             else -> Unit
@@ -452,7 +509,7 @@ private fun dress(s: Style, density: Float) {
     listOf("night", "sigmets", "lines", "trail", "hubs", "dots", "ends", "aircraft").forEach {
         s.addSource(GeoJsonSource(it))
     }
-    s.addImage("plane", planeBitmap((26 * density).toInt()), true)
+    images.forEach { (image, bitmap) -> s.addImage(image.name, bitmap) }
     val font = textFont(arrayOf("Noto Sans Regular"))
     s.addLayer(
         FillLayer("night", "night")
@@ -482,7 +539,7 @@ private fun dress(s: Style, density: Float) {
     )
     s.addLayer(
         CircleLayer("hubs", "hubs")
-            .withProperties(circleRadius(3f), circleColor("#C4B09E"), circleOpacity(.7f))
+            .withProperties(circleRadius(3f), circleColor("#B4CBE0"), circleOpacity(.7f))
             .apply { minZoom = 5f }
     )
     s.addLayer(
@@ -492,8 +549,8 @@ private fun dress(s: Style, density: Float) {
                 font,
                 textSize(11f),
                 textOffset(arrayOf(0f, 1f)),
-                textColor("#C4B09E"),
-                textHaloColor("#14110F"),
+                textColor("#B4CBE0"),
+                textHaloColor(hex(Hue.ink)),
                 textHaloWidth(1f),
             )
             .apply { minZoom = 6f }
@@ -503,30 +560,43 @@ private fun dress(s: Style, density: Float) {
             .withProperties(
                 circleRadius(interpolate(linear(), zoom(), stop(1, 4f), stop(6, 7f))),
                 circleColor(toColor(get("c"))),
-                circleStrokeColor("#14110F"),
+                circleStrokeColor(hex(Hue.ink)),
                 circleStrokeWidth(1.5f),
+            )
+    )
+    // Use the same zoom stops for the radius in dp, icon scale and label offset in em.
+    fun aircraftRadius(unit: Float, gap: Float = 0f) =
+        interpolate(
+            linear(),
+            zoom(),
+            stop(2, sum(product(literal(4f * unit), get("k")), literal(gap))),
+            stop(5, sum(product(literal(7f * unit), get("k")), literal(gap))),
+            stop(9, sum(product(literal(16f * unit), get("k")), literal(gap))),
+            stop(14, sum(product(literal(28f * unit), get("k")), literal(gap))),
+        )
+    // Only the selection and emergency flights have rings. Altitude colours remain
+    // on callsigns and trails without covering busy parts of the map.
+    s.addLayer(
+        CircleLayer("aircraft-halo", "aircraft")
+            .withFilter(gt(get("k"), literal(1f)))
+            .withProperties(
+                circleColor(toColor(get("c"))),
+                circleRadius(aircraftRadius(1f)),
+                circleOpacity(.16f),
+                circleStrokeColor(toColor(get("c"))),
+                circleStrokeWidth(2f),
             )
     )
     s.addLayer(
         SymbolLayer("aircraft", "aircraft")
             .withProperties(
-                iconImage("plane"),
+                iconImage(get("image")),
+                symbolSortKey(get("k")),
                 iconRotate(get("track")),
                 iconRotationAlignment("map"),
                 iconAllowOverlap(true),
                 iconIgnorePlacement(true),
-                iconColor(toColor(get("c"))),
-                iconHaloColor("#14110F"),
-                iconHaloWidth(1f),
-                iconSize(
-                    interpolate(
-                        linear(),
-                        zoom(),
-                        stop(2, product(literal(.32f), get("k"))),
-                        stop(5, product(literal(.6f), get("k"))),
-                        stop(9, product(literal(1f), get("k"))),
-                    )
-                ),
+                iconSize(aircraftRadius(1f / 32f)),
             )
     )
     s.addLayer(
@@ -535,9 +605,10 @@ private fun dress(s: Style, density: Float) {
                 textField(get("label")),
                 font,
                 textSize(11f),
-                textOffset(arrayOf(0f, 1.6f)),
-                textColor("#F8EFE6"),
-                textHaloColor("#14110F"),
+                textAnchor("top"),
+                textRadialOffset(aircraftRadius(1f / 11f, gap = .45f)),
+                textColor(toColor(get("c"))),
+                textHaloColor(hex(Hue.ink)),
                 textHaloWidth(1.2f),
             )
             .apply { minZoom = 7.5f }
@@ -547,7 +618,7 @@ private fun dress(s: Style, density: Float) {
             .withProperties(
                 circleRadius(5f),
                 circleColor(hex(Hue.amber)),
-                circleStrokeColor("#14110F"),
+                circleStrokeColor(hex(Hue.ink)),
                 circleStrokeWidth(2f),
             )
     )
@@ -559,7 +630,7 @@ private fun dress(s: Style, density: Float) {
                 textSize(14f),
                 textOffset(arrayOf(0f, -1.3f)),
                 textColor(hex(Hue.amber)),
-                textHaloColor("#14110F"),
+                textHaloColor(hex(Hue.ink)),
                 textHaloWidth(2f),
                 textAllowOverlap(true),
             )

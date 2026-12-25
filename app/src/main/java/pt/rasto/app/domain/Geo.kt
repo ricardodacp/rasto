@@ -29,7 +29,10 @@ object Geo {
     fun along(a: LatLon, b: LatLon, f: Double): LatLon {
         val d = distanceKm(a, b) / R
         if (d < 1e-9) return a
-        val (la1, lo1, la2, lo2) = listOf(a.lat, a.lon, b.lat, b.lon).map(Math::toRadians)
+        val la1 = Math.toRadians(a.lat)
+        val lo1 = Math.toRadians(a.lon)
+        val la2 = Math.toRadians(b.lat)
+        val lo2 = Math.toRadians(b.lon)
         val p = sin((1 - f) * d) / sin(d)
         val q = sin(f * d) / sin(d)
         val x = p * cos(la1) * cos(lo1) + q * cos(la2) * cos(lo2)

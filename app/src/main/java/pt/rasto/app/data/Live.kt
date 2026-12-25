@@ -3,6 +3,10 @@ package pt.rasto.app.data
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
 import pt.rasto.app.domain.Bounds
 import pt.rasto.app.domain.Geo
@@ -12,6 +16,7 @@ data class LiveResult(val aircraft: List<LiveAircraft>, val source: String, val 
 
 /** Live positions: adsb.lol and adsb.fi up close, OpenSky for large areas. */
 class Live(private val dir: Directory) {
+    private val worldLock = Mutex()
     private var world: LiveResult? = null
     private var worldAt = Instant.EPOCH
     private val routes = HashMap<String, CallsignRoute?>()
@@ -28,6 +33,7 @@ class Live(private val dir: Directory) {
                 .onSuccess {
                     return LiveResult(it["ac"].list.mapNotNull(::readsb), "adsb.lol", false)
                 }
+            currentCoroutineContext().ensureActive()
             runCatching {
                 Http.json(
                     "https://opendata.adsb.fi/api/v2/lat/${where.first}/lon/${where.second}/dist/${where.third}"
@@ -37,17 +43,18 @@ class Live(private val dir: Directory) {
                     return LiveResult(it["aircraft"].list.mapNotNull(::readsb), "adsb.fi", false)
                 }
         }
+        currentCoroutineContext().ensureActive()
         return world()
     }
 
     /** Anonymous OpenSky access has a daily limit, so the world view refreshes only every 90 s. */
-    suspend fun world(): LiveResult {
+    suspend fun world(): LiveResult = worldLock.withLock {
         world?.let { if (Duration.between(worldAt, Instant.now()).seconds < 90) return it }
         val list =
             Http.json("https://opensky-network.org/api/states/all")["states"]
                 .list
                 .mapNotNull(::openSky)
-        return LiveResult(list, "OpenSky", true).also {
+        LiveResult(list, "OpenSky", true).also {
             world = it
             worldAt = Instant.now()
         }
@@ -70,6 +77,7 @@ class Live(private val dir: Directory) {
                 )["path"]
                 .list
         val pts = path.mapNotNull { p ->
+            if (p.list.size < 4) return@mapNotNull null
             LatLon(
                 p.list[1].num ?: return@mapNotNull null,
                 p.list[2].num ?: return@mapNotNull null,

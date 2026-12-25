@@ -3,11 +3,12 @@ package pt.rasto.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,27 +19,28 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
-/** A cockpit at night: near-black browns and runway light. */
+/** A midnight sky with amber runway lights. */
 object Hue {
-    val ink = Color(0xFF14110F)
-    val panel = Color(0xFF1E1916)
-    val card = Color(0xFF2A2420)
-    val raised = Color(0xFF38302A)
-    val line = Color(0xFF4A3F37)
-    val text = Color(0xFFF8EFE6)
-    val muted = Color(0xFFB9A99B)
-    val amber = Color(0xFFFFB067)
-    val onAmber = Color(0xFF2B1703)
-    val good = Color(0xFF86D3A4)
-    val warn = Color(0xFFF3C653)
-    val bad = Color(0xFFFF7B6B)
-    val sky = Color(0xFF94BDE0)
+    val ink = Color(0xFF080F1D)
+    val panel = Color(0xFF101E32)
+    val card = Color(0xFF1D2D44)
+    val raised = Color(0xFF2C405B)
+    val line = Color(0xFF526781)
+    val text = Color(0xFFF5F9FF)
+    val muted = Color(0xFFC3D2E5)
+    val amber = Color(0xFFFFB570)
+    val onAmber = Color(0xFF311702)
+    val good = Color(0xFF7DE3B1)
+    val warn = Color(0xFFFFD572)
+    val bad = Color(0xFFFF9289)
+    val sky = Color(0xFF96D3FF)
 }
 
 object Type {
@@ -99,7 +101,7 @@ fun RastoTheme(content: @Composable () -> Unit) =
 /** A ticket with two side notches at the height [notchAt]. */
 class TicketShape(
     private val notchAt: Dp,
-    private val radius: Dp = 18.dp,
+    private val radius: Dp = 24.dp,
     private val notch: Dp = 8.dp,
 ) : Shape {
     override fun createOutline(
@@ -151,13 +153,6 @@ private fun icon(
 object Ico {
     val ticket =
         icon("ticket", "M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z", "M14 9v1M14 12v1M14 15v.5")
-    val people =
-        icon(
-            "people",
-            "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-            "M3.5 19c.4-3 2.6-4.8 5.500-4.800s5.100 1.800 5.500 4.800",
-            "M15.500 5.300a3 3 0 0 1 0 5.400M17.500 14.600c1.700.7 2.800 2.200 3 4.400",
-        )
     val compass =
         icon("compass", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M15.500 8.500l-2 5-5 2 2-5z")
     val book =
@@ -228,7 +223,6 @@ object Ico {
         )
     val chart = icon("chart", "M4 20h16", "M7 16v-4M12 16V6M17 16V9")
     val note = icon("note", "M5 7h14M5 12h14M5 17h8")
-    val share = icon("share", "M12 15V4M8 7.500L12 3.500l4 4", "M6 11H5v9h14v-9h-1")
     val trash = icon("trash", "M5 7h14M10 7V4.500h4V7M7 7l.8 13h8.400L17 7")
     val swap =
         icon(
@@ -247,21 +241,31 @@ fun RoundButton(
     icon: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
-    active: Boolean = false,
+    active: Boolean? = null,
     size: Dp = 48.dp,
+    grouped: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
             .size(size)
-            .clip(CircleShape)
-            .background(if (active) Hue.amber else Hue.panel.copy(alpha = .94f))
-            .border(1.dp, if (active) Hue.amber else Hue.line, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
+            .pressLens(interaction)
+            .then(
+                when {
+                    active == true -> Modifier.glass(fill = Glass.amber, rim = Glass.rim)
+                    grouped -> Modifier.clip(CircleShape)
+                    else -> Modifier.glass()
+                }
+            )
+            .clickable(interactionSource = interaction, role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = label
+                if (grouped && active != null) selected = active
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, Modifier.size(22.dp), tint = if (active) Hue.onAmber else Hue.text)
+        Icon(icon, null, Modifier.size(22.dp), tint = if (active == true) Hue.onAmber else Hue.text)
     }
 }
 
@@ -274,12 +278,10 @@ fun Panel(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(Hue.card)
+            .glass(Glass.panel, Glass.frost)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -290,7 +292,7 @@ fun Panel(
                     Icon(icon, null, Modifier.size(18.dp), tint = Hue.amber)
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(title, style = Type.strong, color = Hue.muted, modifier = Modifier.weight(1f))
+                Text(title, style = Type.strong, color = Hue.text, modifier = Modifier.weight(1f))
                 action?.invoke()
             }
         content()
@@ -302,9 +304,10 @@ fun Tag(text: String, color: Color, modifier: Modifier = Modifier) =
     Text(
         text,
         modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(color.copy(alpha = .16f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .clip(CircleShape)
+            .background(color.copy(alpha = .12f))
+            .border(1.dp, color.copy(alpha = .24f), CircleShape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         style = Type.small.copy(fontWeight = FontWeight.SemiBold),
         color = color,
     )
@@ -325,20 +328,7 @@ fun MainButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClick: () -> Unit,
-) =
-    Button(
-        onClick,
-        modifier.heightIn(min = 48.dp),
-        enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
-        colors =
-            ButtonDefaults.buttonColors(
-                disabledContainerColor = Hue.raised,
-                disabledContentColor = Hue.muted,
-            ),
-    ) {
-        Text(text, style = Type.strong)
-    }
+) = GlassButton(text, modifier, true, enabled, null, onClick)
 
 @Composable
 fun QuietButton(
@@ -346,15 +336,37 @@ fun QuietButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     onClick: () -> Unit,
-) =
-    FilledTonalButton(
+) = GlassButton(text, modifier, false, true, icon, onClick)
+
+@Composable
+private fun GlassButton(
+    text: String,
+    modifier: Modifier,
+    primary: Boolean,
+    enabled: Boolean,
+    icon: ImageVector?,
+    onClick: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val accent = primary && enabled
+    Button(
         onClick,
-        modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(14.dp),
+        modifier
+            .heightIn(min = 48.dp)
+            .pressLens(interaction)
+            .glass(
+                fill = if (accent) Glass.amber else Glass.clear,
+                rim = if (accent) Glass.rim else Glass.edge,
+            ),
+        enabled = enabled,
+        interactionSource = interaction,
+        shape = CircleShape,
         colors =
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = Hue.raised,
-                contentColor = Hue.text,
+            ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = if (accent) Hue.onAmber else Hue.text,
+                disabledContainerColor = Hue.ink.copy(alpha = .28f),
+                disabledContentColor = Hue.muted,
             ),
     ) {
         if (icon != null) {
@@ -363,6 +375,7 @@ fun QuietButton(
         }
         Text(text, style = Type.strong)
     }
+}
 
 @Composable
 fun Working(text: String) =
